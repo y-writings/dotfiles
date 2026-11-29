@@ -23,6 +23,7 @@ let
 in
 {
   nix-homebrew.trust = {
+    casks = [ "docker/tap/sbx" ];
     formulae = [ "k1low/tap/mo" ];
   };
 
@@ -34,6 +35,7 @@ in
       cleanup = "zap";
     };
     taps = [
+      "docker/tap"
       "k1low/tap"
     ];
 
@@ -67,6 +69,7 @@ in
         # unescaped. Execute the script from the Nix store instead.
         postinstall = "/bin/sh ${../homebrew-postinstall/dbeaver-vrapper.sh} ${vrapperUpdateSite}";
       }
+      "docker/tap/sbx"
       "grok-bot"
       "grok-build"
       "homerow"
