@@ -49,6 +49,7 @@ with pkgs;
   jujutsu
   lazydocker
   lefthook
+  macmon
   markdownlint-cli2
   neovim
   nil
