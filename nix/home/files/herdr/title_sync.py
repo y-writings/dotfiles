@@ -148,10 +148,12 @@ class Session:
         self.title = UNSYNCED
         self.display = None
         self.animating = False
+        self.awaiting_client = False
 
     def refresh(self, hostname):
         self.display = None
         self.animating = False
+        self.awaiting_client = False
         try:
             agents = request(self.path, "agent.list", "agent_list")["agents"]
             observed_at = time.time()
@@ -183,6 +185,8 @@ class Session:
             self.saved_completions = self.completions
 
     def publish(self, now, frame):
+        if self.awaiting_client:
+            return
         title = render_title(*self.display, now, frame) if self.display else None
         if title == self.title:
             return
@@ -198,7 +202,11 @@ class Session:
         if title is None:
             request(self.path, "client.window_title.clear", "client_window_title")
         else:
-            request(self.path, "client.window_title.set", "client_window_title", title=title)
+            result = request(self.path, "client.window_title.set", "client_window_title", title=title)
+            if result.get("reason") == "no_foreground_client":
+                self.awaiting_client = True
+                self.animating = False
+                return
         self.title = title
 
     def clear(self):

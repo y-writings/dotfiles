@@ -79,6 +79,7 @@ class SessionTests(unittest.TestCase):
         self.requests = self.enterContext(patch("title_sync.request", side_effect=self.respond))
         self.agents = []
         self.project = "dotfiles"
+        self.attached = True
 
     def respond(self, path, method, result_type, **params):
         self.assertEqual(path, self.path)
@@ -86,7 +87,10 @@ class SessionTests(unittest.TestCase):
             return {"agents": self.agents}
         if method == "workspace.list":
             return {"workspaces": [{"focused": True, "label": self.project}]}
-        return {"type": result_type, "changed": False, "reason": "no_foreground_client"}
+        if not self.attached:
+            return {"type": result_type, "changed": False, "reason": "no_foreground_client"}
+        reason = "cleared" if method == "client.window_title.clear" else "set"
+        return {"type": result_type, "changed": True, "reason": reason}
 
     def tick(self, session=None, frame=0):
         session = session or self.session
@@ -143,6 +147,22 @@ class SessionTests(unittest.TestCase):
         self.agents = []
         self.tick()
         self.assertEqual(self.requests.call_args.args[1], "client.window_title.clear")
+
+    def test_unchanged_completion_is_retried_after_client_reattaches(self):
+        self.attached = False
+        self.agents = [agent("a", "done", 4, 4)]
+        self.tick()
+        unsent = self.requests.call_args.kwargs["title"]
+        self.assertTrue(unsent.startswith("✓"))
+
+        self.requests.reset_mock()
+        self.session.publish(datetime.now(), 1)
+        self.requests.assert_not_called()
+
+        self.attached = True
+        self.tick(frame=2)
+        self.assertEqual(self.requests.call_args.kwargs["title"], unsent)
+        self.assertEqual(self.session.title, unsent)
 
 
 if __name__ == "__main__":
