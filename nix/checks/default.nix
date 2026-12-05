@@ -89,6 +89,24 @@ in
         touch "$out"
       '';
 
+  herdr-title-sync =
+    let
+      home = (homeConfiguration [ ]).config;
+      agent = home.launchd.agents.herdr-title-sync;
+    in
+    assert agent.enable && agent.config.RunAtLoad && agent.config.KeepAlive;
+    assert agent.config.Label == "org.nix-community.home.herdr-title-sync";
+    assert agent.config.ProgramArguments == [
+      "${pkgs.python3}/bin/python3"
+      "${home.xdg.configFile."herdr/title_sync.py".source}"
+      "${home.xdg.configHome}/herdr/sessions"
+      "${home.xdg.stateHome}/herdr/title-sync"
+    ];
+    pkgs.runCommand "herdr-title-sync-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+      python3 -B -m unittest discover -s ${../home/files/herdr} -v
+      touch "$out"
+    '';
+
   dbeaver-vrapper = import ./dbeaver-vrapper.nix {
     inherit pkgs;
     systemConfig = (mkDarwinSystem baseSystemArgs).config;

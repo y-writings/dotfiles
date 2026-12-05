@@ -2,6 +2,7 @@
   config,
   lib,
   paths,
+  pkgs,
   ...
 }:
 let
@@ -28,6 +29,22 @@ in
     config.lib.file.mkOutOfStoreSymlink "${filesDir}/vscode/keybindings.json";
 
   xdg.configFile."herdr/config.toml".source = ./herdr/config.toml;
+  xdg.configFile."herdr/title_sync.py".source = ./herdr/title_sync.py;
+
+  launchd.agents.herdr-title-sync = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "${pkgs.python3}/bin/python3"
+        "${config.xdg.configFile."herdr/title_sync.py".source}"
+        "${config.xdg.configHome}/herdr/sessions"
+        "${config.xdg.stateHome}/herdr/title-sync"
+      ];
+      RunAtLoad = true;
+      KeepAlive = true;
+      ThrottleInterval = 10;
+    };
+  };
 
   xdg.configFile."zed/settings.json".source = lib.mkDefault ./zed/settings.json;
   xdg.configFile."zed/keymap.json".source = lib.mkDefault ./zed/keymap.json;
