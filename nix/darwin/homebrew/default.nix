@@ -33,6 +33,7 @@ in
       autoUpdate = true;
       upgrade = true;
       cleanup = "zap";
+      extraEnv.HOMEBREW_DOWNLOAD_CONCURRENCY = "2";
     };
     taps = [
       "docker/tap"
