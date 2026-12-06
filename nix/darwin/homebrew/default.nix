@@ -71,7 +71,6 @@ in
       }
       "docker/tap/sbx"
       "grok-bot"
-      "grok-build"
       "homerow"
       "karabiner-elements"
       "notion"
@@ -79,8 +78,8 @@ in
       "orbstack"
       "postman"
       "raycast"
+      "rex-app"
       "slack"
-      "t3-code"
       "zed"
     ]
     ++ featurePackages.casks;
