@@ -60,7 +60,6 @@ with pkgs;
   pi-coding-agent
   pik
   pinact
-  poppler
   postgresql
   prettier
   ripgrep
