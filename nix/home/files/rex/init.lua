@@ -1,0 +1,12 @@
+rex.bind("shift+cmd+k>h", "pane.split", { direction = "left" })
+rex.bind("shift+cmd+k>l", "pane.split", { direction = "right" })
+rex.bind("shift+cmd+k>j", "pane.split", { direction = "down" })
+rex.bind("shift+cmd+k>k", "pane.split", { direction = "up" })
+rex.bind("shift+cmd+k>shift+cmd+k", "pane.send_key", { key = "shift+cmd+k" })
+
+rex.bind("alt+h", "pane.focus", { direction = "left" })
+rex.bind("alt+l", "pane.focus", { direction = "right" })
+rex.bind("alt+j", "pane.focus", { direction = "down" })
+rex.bind("alt+k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+h", "client.tab.previous")
+rex.bind("ctrl+l", "client.tab.next")

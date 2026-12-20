@@ -1793,32 +1793,6 @@
               {
                 "type": "basic",
                 "from": {
-                  "key_code": "g"
-                },
-                "to": [
-                  {
-                    "key_code": "g",
-                    "modifiers": ["left_command", "left_option", "left_control"]
-                  },
-                  {
-                    "set_variable": {
-                      "name": "layer_rcmd_leader",
-                      "value": 0
-                    }
-                  }
-                ],
-                "description": "Ghostty",
-                "conditions": [
-                  {
-                    "type": "variable_if",
-                    "name": "layer_rcmd_leader",
-                    "value": 1
-                  }
-                ]
-              },
-              {
-                "type": "basic",
-                "from": {
                   "key_code": "c"
                 },
                 "to": [
@@ -2969,7 +2943,7 @@
                     "type": "frontmost_application_unless",
                     "bundle_identifiers": [
                       "com.apple.Terminal",
-                      "com.mitchellh.ghostty",
+                      "com.superlogical.rex",
                       "dev.kdrag0n.MacVirt"
                     ]
                   }
@@ -2996,7 +2970,7 @@
                     "type": "frontmost_application_unless",
                     "bundle_identifiers": [
                       "com.apple.Terminal",
-                      "com.mitchellh.ghostty",
+                      "com.superlogical.rex",
                       "dev.kdrag0n.MacVirt"
                     ]
                   }
@@ -3029,7 +3003,7 @@
                       "com.microsoft.VSCode",
                       "dev.zed.Zed",
                       "com.apple.Terminal",
-                      "com.mitchellh.ghostty",
+                      "com.superlogical.rex",
                       "dev.kdrag0n.MacVirt"
                     ]
                   }
@@ -3056,7 +3030,7 @@
                     "type": "frontmost_application_unless",
                     "bundle_identifiers": [
                       "com.apple.Terminal",
-                      "com.mitchellh.ghostty",
+                      "com.superlogical.rex",
                       "dev.kdrag0n.MacVirt"
                     ]
                   }
@@ -3083,7 +3057,7 @@
                     "type": "frontmost_application_unless",
                     "bundle_identifiers": [
                       "com.apple.Terminal",
-                      "com.mitchellh.ghostty",
+                      "com.superlogical.rex",
                       "dev.kdrag0n.MacVirt"
                     ]
                   }

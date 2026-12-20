@@ -52,5 +52,8 @@ in
   xdg.configFile."karabiner/karabiner.json".source =
     config.lib.file.mkOutOfStoreSymlink "${filesDir}/karabiner/karabiner.json";
 
+  xdg.configFile."rex/init.lua".source =
+    config.lib.file.mkOutOfStoreSymlink "${filesDir}/rex/init.lua";
+
   xdg.configFile."nvim".source = config.lib.file.mkOutOfStoreSymlink "${filesDir}/nvim";
 }
