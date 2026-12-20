@@ -1,5 +1,4 @@
 {
-  config,
   username,
   pkgs,
   ...
@@ -141,7 +140,7 @@
     autohide-time-modifier = 0.5;
     persistent-apps = [
       "/System/Applications/System Settings.app"
-      "${config.users.users.${username}.home}/Applications/Home Manager Apps/Ghostty.app"
+      "/Applications/Rex.app"
       "/Applications/Arc.app"
     ];
 

@@ -13,7 +13,6 @@
     ./programs/fzf
     ./programs/mise
     ./programs/bottom
-    ./programs/ghostty
     ./programs/dbeaver
     ./programs/lazygit
   ];

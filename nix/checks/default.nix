@@ -10,7 +10,7 @@ let
   homeDir = "/Users/${username}";
   workspacePath = "${homeDir}/workspace";
   ghqRootPath = "${workspacePath}/repos";
-  dotfilesRoot = toString ../..;
+  dotfilesRoot = "${../..}";
   paths = {
     inherit
       homeDir
@@ -96,12 +96,13 @@ in
     in
     assert agent.enable && agent.config.RunAtLoad && agent.config.KeepAlive;
     assert agent.config.Label == "org.nix-community.home.herdr-title-sync";
-    assert agent.config.ProgramArguments == [
-      "${pkgs.python3}/bin/python3"
-      "${home.xdg.configFile."herdr/title_sync.py".source}"
-      "${home.xdg.configHome}/herdr/sessions"
-      "${home.xdg.stateHome}/herdr/title-sync"
-    ];
+    assert
+      agent.config.ProgramArguments == [
+        "${pkgs.python3}/bin/python3"
+        "${home.xdg.configFile."herdr/title_sync.py".source}"
+        "${home.xdg.configHome}/herdr/sessions"
+        "${home.xdg.stateHome}/herdr/title-sync"
+      ];
     pkgs.runCommand "herdr-title-sync-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
       python3 -B -m unittest discover -s ${../home/files/herdr} -v
       touch "$out"
@@ -212,34 +213,22 @@ in
         touch "$out"
       '';
 
-  ghostty-package-management =
+  rex =
     let
       systemConfig = (mkDarwinSystem baseSystemArgs).config;
       homeConfig = systemConfig.home-manager.users.${username};
       caskNames = map (
         cask: if builtins.isString cask then cask else cask.name
       ) systemConfig.homebrew.casks;
-      ghosttyDockItems = builtins.filter (
-        item: builtins.match ".*Ghostty\\.app" (item."tile-data"."file-data"._CFURLString or "") != null
-      ) systemConfig.system.defaults.dock.persistent-apps;
-      vscodeSettings = builtins.fromJSON (builtins.readFile ../home/files/vscode/settings.json);
+      init = homeConfig.xdg.configFile."rex/init.lua";
     in
-    assert homeConfig.programs.ghostty.package.pname == "ghostty-bin";
-    assert homeConfig.programs.ghostty.settings."auto-update" == [ "off" ];
-    assert
-      (toString homeConfig.home.file.".terminfo".source)
-      == "${homeConfig.programs.ghostty.package.terminfo}/share/terminfo";
+    assert builtins.elem "rex-app" caskNames;
+    assert init.enable;
+    assert builtins.pathExists ../home/files/rex/init.lua;
     assert !(homeConfig.home.sessionVariables ? TERM);
     assert !(homeConfig.programs.zsh.sessionVariables ? TERM);
-    assert homeConfig.targets.darwin.copyApps.enable;
-    assert !(builtins.elem "ghostty" caskNames);
-    assert !(builtins.elem "ghostty@tip" caskNames);
-    assert builtins.length ghosttyDockItems == 1;
-    assert
-      (builtins.head ghosttyDockItems)."tile-data"."file-data"._CFURLString
-      == "${homeDir}/Applications/Home Manager Apps/Ghostty.app";
-    assert vscodeSettings."terminal.external.osxExec" == "Ghostty.app";
-    pkgs.runCommand "ghostty-package-management-check" { } ''
+    pkgs.runCommand "rex-check" { } ''
+      test "$(readlink ${init.source})" = "${dotfilesRoot}/nix/home/files/rex/init.lua"
       touch "$out"
     '';
 
