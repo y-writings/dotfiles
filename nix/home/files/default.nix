@@ -22,6 +22,10 @@ in
 
   home.file.".vrapperrc".source = ./vrapper/.vrapperrc;
 
+  # User plugins take precedence over the Docker CLI's bundled plugins.
+  home.file.".docker/cli-plugins/docker-buildx".source = "${pkgs.docker-buildx}/bin/docker-buildx";
+  home.file.".docker/cli-plugins/docker-compose".source = "${pkgs.docker-compose}/bin/docker-compose";
+
   home.file."Library/Application Support/Code/User/settings.json".source =
     config.lib.file.mkOutOfStoreSymlink "${filesDir}/vscode/settings.json";
 
