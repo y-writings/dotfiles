@@ -11,6 +11,7 @@
 
   programs.git = {
     enable = true;
+    lfs.enable = true;
 
     settings = {
       user = {
@@ -26,13 +27,6 @@
       rerere.enabled = true;
       pull.rebase = true;
       pull.autoStash = true;
-
-      filter.lfs = {
-        clean = "git-lfs clean -- %f";
-        smudge = "git-lfs smudge -- %f";
-        process = "git-lfs filter-process";
-        required = true;
-      };
 
       gtr.editor.default = "code";
       gtr.ai.default = "codex";

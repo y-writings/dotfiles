@@ -158,6 +158,19 @@ in
         touch "$out"
       '';
 
+  git-lfs =
+    let
+      gitModule = builtins.readFile ../../home/programs/git/default.nix;
+    in
+    assert pkgs.lib.assertMsg (pkgs.lib.hasInfix "lfs.enable = true" gitModule)
+      "programs.git.lfs.enable must be true so git-lfs is installed with the required LFS filters";
+    assert pkgs.lib.assertMsg (
+      !(pkgs.lib.hasInfix "git-lfs clean" gitModule)
+    ) "Do not configure git-lfs filters by hand; enable programs.git.lfs instead";
+    pkgs.runCommand "git-lfs-check" { } ''
+      touch "$out"
+    '';
+
   nixfmt =
     pkgs.runCommand "nixfmt-check"
       {
