@@ -1,0 +1,21 @@
+#!/bin/sh
+# Push one local branch to the same name on origin. Never forward options.
+set -eu
+
+usage() {
+    echo 'usage: git push-origin [branch]' >&2
+    exit 2
+}
+
+[ "$#" -le 1 ] || usage
+case ${1-HEAD} in
+    HEAD)
+        ref=$(git symbolic-ref --quiet HEAD) || usage
+        case "$ref" in refs/heads/*) branch=${ref#refs/heads/} ;; *) usage ;; esac
+        ;;
+    ''|-*|+*|*:*) usage ;;
+    *) branch=$1 ;;
+esac
+ref="refs/heads/$branch"
+git check-ref-format "$ref" || usage
+exec git push -u -- origin "$ref:$ref"

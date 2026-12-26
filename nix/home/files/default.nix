@@ -11,6 +11,13 @@ in
 {
   xdg.enable = true;
 
+  home.file.".codex/rules/git.rules".source = ./codex/rules/git.rules;
+
+  home.file.".local/bin/git-push-origin" = {
+    source = ./bin/git-push-origin;
+    executable = true;
+  };
+
   home.file.".local/bin/wbin" = {
     source = ./bin/wbin;
     executable = true;

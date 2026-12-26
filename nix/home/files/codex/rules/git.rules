@@ -1,0 +1,54 @@
+# Git operations, including fetch and ls-remote for any remote.
+prefix_rule(
+    pattern = [
+        "git",
+        [
+            "status", "diff", "log", "add", "commit",
+            "switch", "checkout", "cherry-pick", "worktree", "fetch", "ls-remote",
+        ],
+    ],
+    decision = "allow",
+)
+
+# Allow URL lookups and prompt for explicit remote changes.
+prefix_rule(
+    pattern = ["git", "remote", "get-url"],
+    decision = "allow",
+    match = ["git remote get-url origin", "git remote get-url --push origin"],
+)
+prefix_rule(
+    pattern = ["git", "remote", ["add", "remove", "rm", "rename", "set-url"]],
+    decision = "prompt",
+    match = ["git remote set-url origin https://example.invalid/repo.git"],
+)
+
+# Use explicit reflog subcommands so only reads are pre-approved.
+prefix_rule(
+    pattern = ["git", "reflog", ["show", "list", "exists"]],
+    decision = "allow",
+)
+prefix_rule(
+    pattern = ["git", "reflog", ["write", "delete", "expire", "drop"]],
+    decision = "prompt",
+)
+
+# Prefix rules cannot exclude trailing --force or +refspecs.
+# git-push-origin accepts one branch name and constructs its own refspec.
+prefix_rule(
+    pattern = ["git", "push-origin"],
+    decision = "allow",
+    match = ["git push-origin", "git push-origin feature/demo"],
+    not_match = ["git push -u origin main --force"],
+)
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "通常の同名ブランチへの push は git push-origin [branch] を使用。強制 push は理由と対象を説明し、承認を得てください。",
+    match = [
+        "git push -u origin main --force",
+        "git push -u origin +main",
+        "git push --force-with-lease origin main",
+        "git push -f origin main",
+    ],
+    not_match = ["git push-origin main"],
+)
