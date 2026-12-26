@@ -55,12 +55,6 @@
   {
     "context": "ProjectPanel || Terminal || GitPanel || AgentPanel",
     "bindings": {
-      "alt-h": "workspace::FocusCenterPane",
-    },
-  },
-  {
-    "context": "ProjectPanel || Terminal || GitPanel || AgentPanel",
-    "bindings": {
       "alt-h": "workspace::ActivatePaneLeft",
     },
   },
