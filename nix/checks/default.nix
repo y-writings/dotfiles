@@ -76,6 +76,49 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
+  codex-git-operation =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+    in
+    pkgs.runCommand "codex-git-operation-check"
+      {
+        nativeBuildInputs = [
+          pkgs.codex
+          pkgs.python3
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        export CODEX_HOME="$HOME/.codex"
+        mkdir -p "$CODEX_HOME/rules"
+        ln -s ${files}/.codex/rules/git.rules "$CODEX_HOME/rules/git.rules"
+        skill=${files}/.codex/skills/git-operation
+        test -f ${files}/.codex/AGENTS.md
+        test -f "$skill/SKILL.md"
+
+        expect() {
+          local status=0 decision expected="$1" code="$2"
+          shift 2
+          decision=$(python3 -I "$skill/scripts/check.py" "$@") || status=$?
+          test "$decision" = "$expected" && test "$status" = "$code" || {
+            echo "Expected $expected ($code), got $decision ($status) for $*" >&2
+            exit 1
+          }
+        }
+
+        expect allow 0 git push-origin feature/demo
+        expect prompt 1 git push --force origin main
+        expect unmatched 1 git reflog
+        expect allow 0 git reflog show
+        expect "" 2 echo git status
+        echo 'prefix_rule(pattern = ["git", "diff", "--", "two words"], decision = "forbidden")' > "$CODEX_HOME/rules/extra.rules"
+        expect forbidden 1 git diff -- "two words"
+        expect allow 0 git diff -- two words
+        echo 'invalid(' > "$CODEX_HOME/rules/extra.rules"
+        expect "" 2 git status
+        touch "$out"
+      '';
+
   bootstrap =
     pkgs.runCommand "bootstrap-check"
       {

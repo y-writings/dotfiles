@@ -1,4 +1,3 @@
-# Git operations, including fetch and ls-remote for any remote.
 prefix_rule(
     pattern = [
         "git",
@@ -10,7 +9,6 @@ prefix_rule(
     decision = "allow",
 )
 
-# Allow URL lookups and prompt for explicit remote changes.
 prefix_rule(
     pattern = ["git", "remote", "get-url"],
     decision = "allow",
@@ -43,7 +41,6 @@ prefix_rule(
 prefix_rule(
     pattern = ["git", "push"],
     decision = "prompt",
-    justification = "通常の同名ブランチへの push は git push-origin [branch] を使用。強制 push は理由と対象を説明し、承認を得てください。",
     match = [
         "git push -u origin main --force",
         "git push -u origin +main",
