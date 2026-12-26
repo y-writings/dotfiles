@@ -1,3 +1,16 @@
+# Docker / OrbStack
+prefix_rule(pattern = ["docker", ["ps", "images", "logs", "inspect", "info", "version"]], decision = "allow")
+prefix_rule(
+    pattern = ["docker", "compose", ["ls", "ps", "images", "logs", "top", "up", "run", "exec", "down"]],
+    decision = "allow",
+    match = ["docker compose up --build --wait", "docker compose down -v"],
+    not_match = ["docker compose build --push", "docker compose push"],
+)
+prefix_rule(pattern = ["docker", "push"], decision = "forbidden")
+prefix_rule(pattern = ["docker", ["image", "compose"], "push"], decision = "forbidden")
+
+prefix_rule(pattern = [["orb", "orbctl"], ["status", "list", "info", "logs"]], decision = "allow")
+
 # Go
 prefix_rule(pattern = ["go", ["build", "test", "vet", "install"]], decision = "allow")
 prefix_rule(pattern = ["golangci-lint", "run"], decision = "allow")
@@ -19,3 +32,6 @@ prefix_rule(
 )
 
 prefix_rule(pattern = [["darwin-rebuild", "home-manager"], "switch"], decision = "forbidden")
+
+# Swift
+prefix_rule(pattern = ["swift", ["build", "test"]], decision = "allow")
