@@ -51,5 +51,5 @@ in
     ;
 
   homeDir = home;
-  gitIdentity = userConfig.gitIdentity;
+  gitIdentity = helpers.requiredGitIdentity userConfig;
 }

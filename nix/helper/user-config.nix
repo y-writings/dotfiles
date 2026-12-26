@@ -27,7 +27,29 @@ let
         value
       else
         throw "${fieldName} in ~/.config/nix/user.toml must be a non-empty string";
+
+  requiredGitIdentity =
+    config:
+    if !(builtins.hasAttr "gitIdentity" config) then
+      throw "gitIdentity is required in ~/.config/nix/user.toml"
+    else
+      let
+        value = config.gitIdentity;
+      in
+      if !(builtins.isAttrs value) then
+        throw "gitIdentity in ~/.config/nix/user.toml must be a table (attrset)"
+      else
+        {
+          name = requiredString {
+            config = value;
+            fieldName = "name";
+          };
+          email = requiredString {
+            config = value;
+            fieldName = "email";
+          };
+        };
 in
 {
-  inherit loadUserConfig requiredString;
+  inherit loadUserConfig requiredGitIdentity requiredString;
 }
