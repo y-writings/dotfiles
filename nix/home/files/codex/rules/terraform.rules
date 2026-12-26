@@ -1,0 +1,45 @@
+# Local checks use the sandbox. Allow planning and remote inspection.
+prefix_rule(pattern = ["terraform", ["plan", "show", "output", "query"]], decision = "allow")
+prefix_rule(pattern = ["terraform", "state", ["identities", "list", "pull", "show"]], decision = "allow")
+prefix_rule(pattern = ["terraform", "workspace", "list"], decision = "allow")
+
+prefix_rule(
+    pattern = ["terraform", "init"],
+    decision = "prompt",
+    match = ["terraform init", "terraform init -backend=false", "terraform init -upgrade"],
+)
+
+operations = "Terraform の運用は人間が実行する。AI は変更計画と手順の提示まで。"
+prefix_rule(
+    pattern = [
+        "terraform",
+        [
+            "apply", "destroy", "test", "refresh", "import", "taint", "untaint",
+            "force-unlock", "login", "logout",
+        ],
+    ],
+    decision = "forbidden",
+    justification = operations,
+    match = ["terraform apply saved.tfplan", "terraform destroy", "terraform test"],
+    not_match = ["terraform plan", "terraform validate"],
+)
+prefix_rule(
+    pattern = ["terraform", "init", ["-migrate-state", "-force-copy", "--migrate-state", "--force-copy"]],
+    decision = "forbidden",
+    justification = operations,
+)
+prefix_rule(
+    pattern = ["terraform", "state", ["mv", "push", "replace-provider", "rm"]],
+    decision = "forbidden",
+    justification = operations,
+)
+prefix_rule(
+    pattern = ["terraform", "workspace", ["new", "select", "delete"]],
+    decision = "forbidden",
+    justification = operations,
+)
+prefix_rule(
+    pattern = ["terraform", "stacks", ["create", "deployment-run", "deployment-group", "configuration", "migrate"]],
+    decision = "forbidden",
+    justification = operations,
+)

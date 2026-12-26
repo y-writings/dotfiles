@@ -1,5 +1,13 @@
-# Git・GitHub 操作
+# 操作方針
+
+## Git・GitHub 操作
 
 すべての Git コマンドは実行前に `$git-operation` で判定する。スキルが使えなければ実行しない。
 
 GitHub CLI の認証状態は `gh-auth-status` で確認する。
+
+## Terraform
+
+AI は IaC の開発・保守と `plan` による差分確認までを担当する。開発用の `init` は事前に承認を得る。
+実環境や state の変更・移行、運用対象の切り替えは手順の提示にとどめ、実行は人間に任せる。
+ルールが適用されるよう、作業先は `-chdir` を使わず `workdir` で指定する。
