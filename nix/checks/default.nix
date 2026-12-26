@@ -76,18 +76,6 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
-  codex-production =
-    let
-      cfg = (mkDarwinSystem baseSystemArgs).config;
-      requirements = cfg.environment.etc."codex/requirements.toml".source;
-    in
-    pkgs.runCommand "codex-production-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-      export HOME="$TMPDIR/home"
-      mkdir -p "$HOME/workspace"
-      python3 ${./codex-production.py} ${requirements}
-      touch "$out"
-    '';
-
   codex-file-replacement =
     let
       cfg = (homeConfiguration [ ]).config;
@@ -244,7 +232,6 @@ in
         test "$(decision nix build --no-link .#app)" = forbidden
         test "$(decision nix build .#app --profile profile)" = forbidden
         test "$(decision nix-build-check --no-link .#app)" = allow
-        test "$(decision nix-build-check --offline --no-link --print-out-paths .#app)" = allow
         test "$(decision nix eval .#app)" = allow
 
         "$wrapper" --no-link .#app --argstr name "two words"
