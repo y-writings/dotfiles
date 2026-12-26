@@ -1,0 +1,16 @@
+prefix_rule(
+    pattern = ["nix", ["build", "eval", "search", "path-info", "log", "why-depends"]],
+    decision = "allow",
+)
+prefix_rule(pattern = ["nix", "flake", ["check", "show", "metadata"]], decision = "allow")
+prefix_rule(pattern = ["nix", "derivation", "show"], decision = "allow")
+prefix_rule(pattern = [["darwin-rebuild", "home-manager"], "build"], decision = "allow")
+
+# A prefix rule can detect --profile only when it immediately follows build.
+prefix_rule(pattern = ["nix", "build", "--profile"], decision = "prompt")
+prefix_rule(
+    pattern = ["nix", "profile", ["add", "install", "remove", "upgrade", "rollback", "wipe-history"]],
+    decision = "prompt",
+)
+
+prefix_rule(pattern = [["darwin-rebuild", "home-manager"], "switch"], decision = "forbidden")

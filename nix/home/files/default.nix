@@ -16,6 +16,7 @@ in
   home.file.".codex/rules/downloads.rules".source = ./codex/rules/downloads.rules;
   home.file.".codex/rules/git.rules".source = ./codex/rules/git.rules;
   home.file.".codex/rules/github.rules".source = ./codex/rules/github.rules;
+  home.file.".codex/rules/nix.rules".source = ./codex/rules/nix.rules;
   home.file.".codex/rules/terraform.rules".source = ./codex/rules/terraform.rules;
   home.file.".codex/skills/git-operation".source = ./codex/skills/git-operation;
 
