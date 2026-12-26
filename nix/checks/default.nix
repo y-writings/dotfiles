@@ -76,6 +76,47 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
+  codex-gh-auth-status =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+      ghMock = pkgs.writeShellScriptBin "gh" ''
+        printf '%s\n' "$@" > "$TMPDIR/gh-args"
+      '';
+    in
+    pkgs.runCommand "codex-gh-auth-status-check"
+      {
+        nativeBuildInputs = [
+          ghMock
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        wrapper=${files}/.local/bin/gh-auth-status
+        rules=${files}/.codex/rules/github.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er .decision
+        }
+        test "$(decision gh auth status)" = forbidden
+        test "$(decision gh auth status -a -t)" = forbidden
+        test "$(decision gh-auth-status --active)" = allow
+        test "$(decision gh pr view)" = allow
+
+        "$wrapper" --active -h github.com --json hosts --jq '.hosts | keys'
+        printf '%s\n' auth status --active -h github.com --json hosts --jq '.hosts | keys' > expected
+        diff expected "$TMPDIR/gh-args"
+        rm "$TMPDIR/gh-args"
+        for flag in --show-token --show-token=true -t -at -t=true --unknown; do
+          status=0
+          "$wrapper" --hostname github.com "$flag" 2>/dev/null || status=$?
+          test "$status" = 2
+          test ! -e "$TMPDIR/gh-args"
+        done
+        touch "$out"
+      '';
+
   codex-git-operation =
     let
       files = (homeConfiguration [ ]).config.home-files;

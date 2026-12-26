@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    echo 'usage: gh-auth-status [-a|--active] [-h|--hostname HOST] [--no-refresh] [--json hosts [--jq FILTER | --template FORMAT]]' >&2
+    exit 2
+}
+
+# Accept known status options only. In particular, never forward short flag bundles.
+validate() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -a|--active|--no-refresh) ;;
+            -h|--hostname|--json|--jq|--template)
+                shift
+                case ${1-} in ''|-*) usage ;; esac
+                ;;
+            --hostname=?*|--json=?*|--jq=?*|--template=?*) ;;
+            *) usage ;;
+        esac
+        shift
+    done
+}
+
+validate "$@"
+exec gh auth status "$@"
