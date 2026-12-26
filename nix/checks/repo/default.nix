@@ -77,6 +77,48 @@ in
       touch "$out"
     '';
 
+  install-features-docs =
+    pkgs.runCommand "install-features-docs-check"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+      }
+      ''
+        python3 - <<'PY'
+        from pathlib import Path
+
+        root = Path("${../../..}")
+        features = []
+        for line in (root / "nix/install-features.nix").read_text().splitlines():
+            line = line.strip().strip('"')
+            if line and not line.startswith(("[", "]", "#")):
+                features.append(line)
+
+        if not features:
+            raise SystemExit("nix/install-features.nix must list at least one feature")
+
+        required_files = [
+            root / "docs/optional-features.md",
+            root / "script/create-user-toml.sh",
+            root / "nix/darwin/homebrew/features.nix",
+            root / "nix/user.toml.template",
+        ]
+        missing = []
+        for path in required_files:
+            text = path.read_text()
+            for feature in features:
+                if feature not in text:
+                    missing.append(f"{path.relative_to(root)} is missing feature {feature}")
+
+        user_nix = (root / "nix/user.nix").read_text()
+        if "import ./install-features.nix" not in user_nix:
+            missing.append("nix/user.nix must import ./install-features.nix")
+
+        if missing:
+            raise SystemExit("Install feature lists drifted:\n" + "\n".join(missing))
+        PY
+        touch "$out"
+      '';
+
   nixfmt =
     pkgs.runCommand "nixfmt-check"
       {

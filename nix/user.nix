@@ -19,14 +19,7 @@ let
   sanitize = import ./helper/sanitize.nix { inherit builtins; };
 
   rawEnabledInstallFeatures = userConfig.enabledInstallFeatures or [ ];
-  allowedInstallFeatures = [
-    "productivity"
-    "ai-development"
-    "codex"
-    "lm-studio"
-    "masapps"
-    "tailscale"
-  ];
+  allowedInstallFeatures = import ./install-features.nix;
   enabledInstallFeatures = sanitize.sanitizeStringListAllowlist {
     value = rawEnabledInstallFeatures;
     allowlist = allowedInstallFeatures;
