@@ -147,5 +147,9 @@
           mkDarwinSystem
           ;
       };
+
+      checks.x86_64-linux = import ./nix/checks/repo {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      };
     };
 }
