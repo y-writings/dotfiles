@@ -48,6 +48,7 @@ with pkgs;
     google-cloud-sdk.components.cloud-run-proxy
   ])
   herdr
+  huggingface-cli
   img2pdf
   jjui
   jq
