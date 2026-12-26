@@ -31,6 +31,10 @@ with pkgs;
   delta
   devcontainer
   difftastic
+  docker-buildx
+  docker-client
+  docker-compose
+  docker-credential-helpers
   dockerfile-pin
   dust
   eza
