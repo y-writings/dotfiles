@@ -25,6 +25,7 @@ with pkgs;
   claude-code
   cloc
   codex
+  colima
   commitlint
   curl
   delta
