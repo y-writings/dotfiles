@@ -76,6 +76,18 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
+  codex-production =
+    let
+      cfg = (mkDarwinSystem baseSystemArgs).config;
+      requirements = cfg.environment.etc."codex/requirements.toml".source;
+    in
+    pkgs.runCommand "codex-production-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+      export HOME="$TMPDIR/home"
+      mkdir -p "$HOME/workspace"
+      python3 ${./codex-production.py} ${requirements}
+      touch "$out"
+    '';
+
   codex-file-replacement =
     let
       cfg = (homeConfiguration [ ]).config;
@@ -95,9 +107,14 @@ in
         ln -s "${../home/files/codex/skills/git-operation}/$path" "$oldSkill/$path"
         ln -s "$oldSkill/$path" "$skill/$path"
       done
-      echo keep > "$HOME/.codex/rules/local.rules"
+      mkdir -p "$oldGenPath/home-files/.codex/rules"
+      echo obsolete > "$oldGenPath/home-files/.codex/rules/obsolete.rules"
+      cp "$oldGenPath/home-files/.codex/rules/obsolete.rules" "$HOME/.codex/rules/"
+      echo keep > "$HOME/.codex/rules/default.rules"
+      ln -s "${cfg.home-files}/.codex/rules/development.rules" "$HOME/.codex/rules/development.rules"
+      echo old > "$HOME/.codex/rules/git.rules"
       echo original > "$HOME/.local/bin/wbin"
-      targets=(.codex/AGENTS.md .codex/rules/git.rules .local/bin/git-push-origin)
+      targets=(.codex/AGENTS.md .local/bin/git-push-origin)
       for path in "''${targets[@]}"; do
         echo old > "$HOME/$path"
       done
@@ -106,6 +123,7 @@ in
       ${activation.checkLinkTargets.data}
       ${activation.replaceCodexFiles.data}
       ${activation.linkGeneration.data}
+      ${activation.installCodexRules.data}
 
       test -L "$skill"
       test "$skill" -ef "${cfg.home-files}/.codex/skills/git-operation"
@@ -119,7 +137,14 @@ in
         test "$HOME/$path" -ef "${cfg.home-files}/$path"
         test ! -e "$HOME/$path.backup"
       done
-      grep -qx keep "$HOME/.codex/rules/local.rules"
+      for rule in ${cfg.home-files}/.codex/rules/*.rules; do
+        target="$HOME/.codex/rules/''${rule##*/}"
+        test -f "$target" && test ! -L "$target" || exit 1
+        cmp "$rule" "$target"
+        test ! -e "$target.backup"
+      done
+      test ! -e "$HOME/.codex/rules/obsolete.rules"
+      grep -qx keep "$HOME/.codex/rules/default.rules"
       grep -qx original "$HOME/.local/bin/wbin.backup"
       touch "$out"
     '';
@@ -219,6 +244,7 @@ in
         test "$(decision nix build --no-link .#app)" = forbidden
         test "$(decision nix build .#app --profile profile)" = forbidden
         test "$(decision nix-build-check --no-link .#app)" = allow
+        test "$(decision nix-build-check --offline --no-link --print-out-paths .#app)" = allow
         test "$(decision nix eval .#app)" = allow
 
         "$wrapper" --no-link .#app --argstr name "two words"
@@ -274,7 +300,7 @@ in
         export HOME="$TMPDIR/home"
         export CODEX_HOME="$HOME/.codex"
         mkdir -p "$CODEX_HOME/rules" "$CODEX_HOME/skills"
-        ln -s ${files}/.codex/rules/git.rules "$CODEX_HOME/rules/git.rules"
+        cp ${files}/.codex/rules/git.rules "$CODEX_HOME/rules/git.rules"
         skill="$CODEX_HOME/skills/git-operation"
         ln -s ${files}/.codex/skills/git-operation "$skill"
         test -f ${files}/.codex/AGENTS.md
