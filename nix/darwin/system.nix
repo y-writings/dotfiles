@@ -141,7 +141,6 @@
     persistent-apps = [
       "/System/Applications/System Settings.app"
       "/Applications/Rex.app"
-      "/Applications/Arc.app"
     ];
 
   };
