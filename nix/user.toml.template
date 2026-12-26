@@ -1,8 +1,8 @@
 username = "your account"
 home = "/Users/your account"
 dotfilesRoot = "/path/to/dotfiles"
-# Add "lm-studio" to install LM Studio.
-# Add "tailscale" to install the standalone Tailscale app.
+# Allowed values: productivity, ai-development, codex, lm-studio, masapps, tailscale
+# See docs/optional-features.md.
 enabledInstallFeatures = ["productivity"]
 
 [gitIdentity]

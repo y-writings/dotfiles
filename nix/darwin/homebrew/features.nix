@@ -1,6 +1,11 @@
 { lib, enabledInstallFeatures }:
 let
-  hasInstallFeature = feature: lib.elem feature enabledInstallFeatures;
+  allowedInstallFeatures = import ../../install-features.nix;
+  hasInstallFeature =
+    feature:
+    assert lib.assertMsg (lib.elem feature allowedInstallFeatures)
+      "enabledInstallFeatures uses unknown feature ${feature}; add it to nix/install-features.nix";
+    lib.elem feature enabledInstallFeatures;
   aiDevelopmentEnabled = hasInstallFeature "ai-development";
   codexEnabled = hasInstallFeature "codex" || aiDevelopmentEnabled;
 in
