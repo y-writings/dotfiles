@@ -1,0 +1,17 @@
+prefix_rule(
+    pattern = ["hf", "download"],
+    decision = "allow",
+    match = ["hf download org/model model.bin --local-dir ./models"],
+    not_match = ["hf upload org/model model.bin"],
+)
+prefix_rule(
+    pattern = ["gh", "release", "download"],
+    decision = "allow",
+    match = ["gh release download v1 --repo org/repo --dir ./assets"],
+    not_match = ["gh release upload v1 file.zip"],
+)
+prefix_rule(
+    pattern = ["curl"],
+    decision = "prompt",
+    match = ["curl -fsSL https://example.com/file"],
+)

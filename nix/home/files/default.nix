@@ -9,6 +9,8 @@ let
   filesDir = "${paths.dotfilesRoot}/nix/home/files";
 in
 {
+  imports = [ ./codex ];
+
   xdg.enable = true;
 
   home.file.".local/bin/wbin" = {

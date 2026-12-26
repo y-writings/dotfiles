@@ -1,0 +1,44 @@
+prefix_rule(
+    pattern = ["gh", "auth", "status"],
+    decision = "forbidden",
+    justification = "トークンの平文表示を防ぐため、認証状態の確認には gh-auth-status を使う。",
+    match = ["gh auth status", "gh auth status --hostname github.com --show-token"],
+)
+prefix_rule(
+    pattern = ["gh-auth-status"],
+    decision = "allow",
+    match = ["gh-auth-status", "gh-auth-status --active --hostname github.com"],
+)
+
+prefix_rule(
+    pattern = ["gh", ["repo", "run"], "view"],
+    decision = "allow",
+    match = ["gh repo view", "gh run view 42 --log-failed"],
+    not_match = ["gh repo delete", "gh run cancel 42"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", ["view", "list", "checks", "create", "edit", "comment"]],
+    decision = "allow",
+    match = [
+        "gh pr view --json title,state",
+        "gh pr list",
+        "gh pr checks 42",
+        "gh pr create --fill",
+        "gh pr edit 42 --base main",
+        "gh pr comment 42 --delete-last",
+    ],
+    not_match = ["gh pr merge 42"],
+)
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt",
+    match = ["gh pr merge 42", "gh pr merge 42 --delete-branch"],
+)
+
+# A trailing --method or --field can turn a read into a write.
+prefix_rule(
+    pattern = ["gh", "api"],
+    decision = "prompt",
+    match = ["gh api user", "gh api user --method PATCH", "gh api graphql -f query=..."],
+)

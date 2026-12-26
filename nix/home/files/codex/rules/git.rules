@@ -1,0 +1,46 @@
+prefix_rule(
+    pattern = [
+        "git",
+        [
+            "diff", "log", "add", "commit", "restore",
+            "switch", "checkout", "cherry-pick", "merge", "rebase", "worktree",
+            "fetch", "pull", "ls-remote",
+        ],
+    ],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["git", "remote", ["add", "remove", "rm", "rename", "set-url"]],
+    decision = "prompt",
+    match = ["git remote set-url origin https://example.invalid/repo.git"],
+)
+
+prefix_rule(
+    pattern = ["git", "reflog", "show"],
+    decision = "allow",
+)
+prefix_rule(
+    pattern = ["git", "reflog", ["write", "delete", "expire", "drop"]],
+    decision = "prompt",
+)
+
+# Prefix rules cannot exclude trailing --force or +refspecs.
+# git-push-origin accepts one branch name and constructs its own refspec.
+prefix_rule(
+    pattern = ["git", "push-origin"],
+    decision = "allow",
+    match = ["git push-origin", "git push-origin feature/demo"],
+    not_match = ["git push -u origin main --force"],
+)
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    match = [
+        "git push -u origin main --force",
+        "git push -u origin +main",
+        "git push --force-with-lease origin main",
+        "git push -f origin main",
+    ],
+    not_match = ["git push-origin main"],
+)

@@ -76,6 +76,224 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
+  codex-file-replacement =
+    let
+      cfg = (homeConfiguration [ ]).config;
+      inherit (cfg.home) activation;
+    in
+    pkgs.runCommand "codex-file-replacement-check" { nativeBuildInputs = [ pkgs.gettext ]; } ''
+      export HOME="$TMPDIR/home" HOME_MANAGER_BACKUP_EXT=backup
+      newGenPath="$TMPDIR/generation"
+      mkdir -p "$newGenPath" "$HOME/.codex/rules" "$HOME/.codex/skills/git-operation" "$HOME/.local/bin"
+      ln -s ${cfg.home-files} "$newGenPath/home-files"
+      echo keep > "$HOME/.codex/rules/local.rules"
+      echo original > "$HOME/.local/bin/wbin"
+      targets=(.codex/AGENTS.md .codex/rules/git.rules .codex/skills/git-operation/SKILL.md .local/bin/git-push-origin)
+      for path in "''${targets[@]}"; do
+        echo old > "$HOME/$path"
+      done
+
+      ${cfg.lib.bash.initHomeManagerLib}
+      ${activation.checkLinkTargets.data}
+      ${activation.replaceCodexFiles.data}
+      ${activation.linkGeneration.data}
+
+      for path in "''${targets[@]}"; do
+        test -L "$HOME/$path"
+        test "$HOME/$path" -ef "${cfg.home-files}/$path"
+        test ! -e "$HOME/$path.backup"
+      done
+      grep -qx keep "$HOME/.codex/rules/local.rules"
+      grep -qx original "$HOME/.local/bin/wbin.backup"
+      touch "$out"
+    '';
+
+  codex-download =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+    in
+    pkgs.runCommand "codex-download-check"
+      {
+        nativeBuildInputs = [
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        rules=${files}/.codex/rules/downloads.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er '.decision // "unmatched"'
+        }
+        test "$(decision hf download org/model --local-dir ./models)" = allow
+        test "$(decision gh release download v1 --repo org/repo --dir ./assets)" = allow
+        test "$(decision hf upload org/model model.bin)" = unmatched
+        test "$(decision gh release upload v1 file.zip)" = unmatched
+        test "$(decision download https://github.com/org/repo/file file)" = unmatched
+        test "$(decision curl -fsSL https://github.com/org/repo/file)" = prompt
+        test "$(decision curl -fLsS --proto =https -o file https://example.org)" = prompt
+        touch "$out"
+      '';
+
+  codex-gh-auth-status =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+      ghMock = pkgs.writeShellScriptBin "gh" ''
+        printf '%s\n' "$@" > "$TMPDIR/gh-args"
+      '';
+    in
+    pkgs.runCommand "codex-gh-auth-status-check"
+      {
+        nativeBuildInputs = [
+          ghMock
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        wrapper=${files}/.local/bin/gh-auth-status
+        rules=${files}/.codex/rules/github.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er .decision
+        }
+        test "$(decision gh auth status)" = forbidden
+        test "$(decision gh auth status -a -t)" = forbidden
+        test "$(decision gh-auth-status --active)" = allow
+        test "$(decision gh pr view)" = allow
+
+        "$wrapper" --active -h github.com --json hosts --jq '.hosts | keys'
+        printf '%s\n' auth status --active -h github.com --json hosts --jq '.hosts | keys' > expected
+        diff expected "$TMPDIR/gh-args"
+        rm "$TMPDIR/gh-args"
+        for flag in --show-token --show-token=true -t -at -t=true --unknown; do
+          status=0
+          "$wrapper" --hostname github.com "$flag" 2>/dev/null || status=$?
+          test "$status" = 2
+          test ! -e "$TMPDIR/gh-args"
+        done
+        touch "$out"
+      '';
+
+  codex-nix-build =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+      nixMock = pkgs.writeShellScriptBin "nix" ''
+        printf '%s\n' "$@" > "$TMPDIR/nix-args"
+      '';
+    in
+    pkgs.runCommand "codex-nix-build-check"
+      {
+        nativeBuildInputs = [
+          nixMock
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        wrapper=${files}/.local/bin/nix-build-check
+        rules=${files}/.codex/rules/development.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er .decision
+        }
+        test "$(decision nix build --no-link .#app)" = forbidden
+        test "$(decision nix build .#app --profile profile)" = forbidden
+        test "$(decision nix-build-check --no-link .#app)" = allow
+        test "$(decision nix eval .#app)" = allow
+
+        "$wrapper" --no-link .#app --argstr name "two words"
+        printf '%s\n' build --no-link .#app --argstr name "two words" > expected
+        diff expected "$TMPDIR/nix-args"
+        rm "$TMPDIR/nix-args"
+        reject() {
+          local status=0
+          "$wrapper" "$@" 2>/dev/null || status=$?
+          test "$status" = 2
+          test ! -e "$TMPDIR/nix-args"
+        }
+        reject --profile profile .#app
+        reject .#app --profile profile
+        reject --no-link .#app --profile=profile
+        touch "$out"
+      '';
+
+  codex-git-push-origin =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+    in
+    pkgs.runCommand "codex-git-push-origin-check" { nativeBuildInputs = [ pkgs.git ]; } ''
+      export HOME="$TMPDIR/home"
+      mkdir -p "$HOME"
+      git init --bare -q "$TMPDIR/remote.git"
+      git init -q -b feature/demo work
+      cd work
+      git config user.name Test
+      git config user.email test@example.com
+      git config push.followTags true
+      git remote add origin "$TMPDIR/remote.git"
+      git commit --allow-empty -qm initial
+      git tag -a v1 -m release
+      ${files}/.local/bin/git-push-origin
+      test "$(git -C "$TMPDIR/remote.git" for-each-ref --format='%(refname)')" = refs/heads/feature/demo
+      test "$(git rev-parse --abbrev-ref '@{upstream}')" = origin/feature/demo
+      touch "$out"
+    '';
+
+  codex-git-operation =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+    in
+    pkgs.runCommand "codex-git-operation-check"
+      {
+        nativeBuildInputs = [
+          pkgs.codex
+          pkgs.python3
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        export CODEX_HOME="$HOME/.codex"
+        mkdir -p "$CODEX_HOME/rules"
+        ln -s ${files}/.codex/rules/git.rules "$CODEX_HOME/rules/git.rules"
+        skill=${files}/.codex/skills/git-operation
+        test -f ${files}/.codex/AGENTS.md
+        test -f "$skill/SKILL.md"
+
+        expect() {
+          local status=0 decision expected="$1" code="$2"
+          shift 2
+          decision=$(python3 -I "$skill/scripts/check.py" "$@") || status=$?
+          test "$decision" = "$expected" && test "$status" = "$code" || {
+            echo "Expected $expected ($code), got $decision ($status) for $*" >&2
+            exit 1
+          }
+        }
+
+        expect allow 0 git push-origin feature/demo
+        expect prompt 1 git push --force origin main
+        expect unmatched 1 git status --porcelain
+        expect unmatched 1 git rev-parse --show-toplevel
+        expect unmatched 1 git remote get-url --push origin
+        expect prompt 1 git remote remove origin
+        expect unmatched 1 git remote -v set-url origin https://example.invalid/repo.git
+        expect unmatched 1 git reflog
+        expect unmatched 1 git reflog list
+        expect unmatched 1 git reflog exists HEAD
+        expect allow 0 git reflog show
+        expect prompt 1 git reflog expire --all
+        expect "" 2 echo git status
+        echo 'prefix_rule(pattern = ["git", "diff", "--", "two words"], decision = "forbidden")' > "$CODEX_HOME/rules/extra.rules"
+        expect forbidden 1 git diff -- "two words"
+        expect allow 0 git diff -- two words
+        echo 'invalid(' > "$CODEX_HOME/rules/extra.rules"
+        expect "" 2 git status
+        touch "$out"
+      '';
+
   bootstrap =
     pkgs.runCommand "bootstrap-check"
       {
