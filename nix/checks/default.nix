@@ -108,8 +108,16 @@ in
 
         expect allow 0 git push-origin feature/demo
         expect prompt 1 git push --force origin main
+        expect unmatched 1 git status --porcelain
+        expect unmatched 1 git rev-parse --show-toplevel
+        expect unmatched 1 git remote get-url --push origin
+        expect prompt 1 git remote remove origin
+        expect unmatched 1 git remote -v set-url origin https://example.invalid/repo.git
         expect unmatched 1 git reflog
+        expect unmatched 1 git reflog list
+        expect unmatched 1 git reflog exists HEAD
         expect allow 0 git reflog show
+        expect prompt 1 git reflog expire --all
         expect "" 2 echo git status
         echo 'prefix_rule(pattern = ["git", "diff", "--", "two words"], decision = "forbidden")' > "$CODEX_HOME/rules/extra.rules"
         expect forbidden 1 git diff -- "two words"

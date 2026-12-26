@@ -2,7 +2,7 @@ prefix_rule(
     pattern = [
         "git",
         [
-            "status", "diff", "log", "rev-parse", "add", "commit",
+            "diff", "log", "add", "commit",
             "switch", "checkout", "cherry-pick", "worktree", "fetch", "ls-remote",
         ],
     ],
@@ -10,19 +10,13 @@ prefix_rule(
 )
 
 prefix_rule(
-    pattern = ["git", "remote", "get-url"],
-    decision = "allow",
-    match = ["git remote get-url origin", "git remote get-url --push origin"],
-)
-prefix_rule(
     pattern = ["git", "remote", ["add", "remove", "rm", "rename", "set-url"]],
     decision = "prompt",
     match = ["git remote set-url origin https://example.invalid/repo.git"],
 )
 
-# Use explicit reflog subcommands so only reads are pre-approved.
 prefix_rule(
-    pattern = ["git", "reflog", ["show", "list", "exists"]],
+    pattern = ["git", "reflog", "show"],
     decision = "allow",
 )
 prefix_rule(
