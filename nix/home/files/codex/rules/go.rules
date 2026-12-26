@@ -1,0 +1,2 @@
+prefix_rule(pattern = ["go", ["build", "test", "vet", "install"]], decision = "allow")
+prefix_rule(pattern = ["golangci-lint", "run"], decision = "allow")
