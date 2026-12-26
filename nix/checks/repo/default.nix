@@ -119,6 +119,45 @@ in
         touch "$out"
       '';
 
+  agent-docs-paths =
+    pkgs.runCommand "agent-docs-paths-check"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+      }
+      ''
+        python3 - <<'PY'
+        import json
+        import re
+        from pathlib import Path
+
+        root = Path("${../../..}")
+        skill = (root / ".agents/skills/install-pkgs/SKILL.md").read_text()
+        evals = json.loads((root / ".agents/skills/install-pkgs/evals/evals.json").read_text())
+
+        missing = []
+        if "packages-stable.nix" in skill or "packages-stable.nix" in json.dumps(evals):
+            missing.append(
+                "install-pkgs skill still mentions deleted nix/home/packages-stable.nix"
+            )
+
+        mentioned = set(re.findall(r"`((?:nix|script|scripts|docs)/[^`]+)`", skill))
+        for path in sorted(mentioned):
+            if any(token in path for token in ("*", "<", ">")):
+                continue
+            if not (root / path).exists():
+                missing.append(f"SKILL.md mentions missing path {path}")
+
+        for case in evals.get("evals", []):
+            for path in case.get("files", []):
+                if not (root / path).exists():
+                    missing.append(f"evals.json mentions missing path {path}")
+
+        if missing:
+            raise SystemExit("Agent-facing package docs drifted:\n" + "\n".join(missing))
+        PY
+        touch "$out"
+      '';
+
   nixfmt =
     pkgs.runCommand "nixfmt-check"
       {

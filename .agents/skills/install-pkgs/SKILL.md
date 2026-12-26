@@ -36,8 +36,8 @@ verification checklist below never grants permission to activate changes.
    - `flake.nix` for the flake stack and public outputs
    - `nix/darwin/homebrew/default.nix` for Homebrew settings, taps, and always-installed packages
    - `nix/darwin/homebrew/features.nix` for casks and MAS apps selected by `enabledInstallFeatures`
-   - `nix/home/packages.nix`, `nix/home/packages-stable.nix`, and
-     `nix/home/packages-unstable.nix` for Home Manager user packages
+   - `nix/home/packages.nix` and `nix/home/packages-unstable.nix` for
+     Home Manager user packages
    - `nix/home/packages-flake-inputs.nix` for packages supplied by flake
      inputs
    - `nix/packages/github/default.nix` and its sibling package files for
@@ -51,9 +51,8 @@ verification checklist below never grants permission to activate changes.
 
 ## Placement decision guide
 
-- Use `nix/home/packages-stable.nix` or `nix/home/packages-unstable.nix` for
-  normal CLI tools and libraries available in nixpkgs, especially when a
-  portable Nix package works well.
+- Use `nix/home/packages-unstable.nix` for normal CLI tools and libraries
+  available in nixpkgs, especially when a portable Nix package works well.
 - Use `nix/home/packages-flake-inputs.nix` for packages supplied by flake
   inputs.
 - Use `nix/packages/github/default.nix` and its sibling package files for
