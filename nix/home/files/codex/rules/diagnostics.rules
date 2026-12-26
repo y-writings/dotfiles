@@ -1,0 +1,1 @@
+prefix_rule(pattern = ["ps", ["-p", "-axo"]], decision = "allow")
