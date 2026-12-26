@@ -84,11 +84,20 @@ in
     pkgs.runCommand "codex-file-replacement-check" { nativeBuildInputs = [ pkgs.gettext ]; } ''
       export HOME="$TMPDIR/home" HOME_MANAGER_BACKUP_EXT=backup
       newGenPath="$TMPDIR/generation"
-      mkdir -p "$newGenPath" "$HOME/.codex/rules" "$HOME/.codex/skills/git-operation" "$HOME/.local/bin"
+      skill="$HOME/.codex/skills/git-operation"
+      mkdir -p "$newGenPath" "$HOME/.codex/rules" "$skill/scripts" "$HOME/.local/bin"
       ln -s ${cfg.home-files} "$newGenPath/home-files"
+      # The previous generation linked the two files individually.
+      oldGenPath="$TMPDIR/old-generation"
+      oldSkill="$oldGenPath/home-files/.codex/skills/git-operation"
+      mkdir -p "$oldSkill/scripts"
+      for path in SKILL.md scripts/check.py; do
+        ln -s "${../home/files/codex/skills/git-operation}/$path" "$oldSkill/$path"
+        ln -s "$oldSkill/$path" "$skill/$path"
+      done
       echo keep > "$HOME/.codex/rules/local.rules"
       echo original > "$HOME/.local/bin/wbin"
-      targets=(.codex/AGENTS.md .codex/rules/git.rules .codex/skills/git-operation/SKILL.md .local/bin/git-push-origin)
+      targets=(.codex/AGENTS.md .codex/rules/git.rules .local/bin/git-push-origin)
       for path in "''${targets[@]}"; do
         echo old > "$HOME/$path"
       done
@@ -98,6 +107,13 @@ in
       ${activation.replaceCodexFiles.data}
       ${activation.linkGeneration.data}
 
+      test -L "$skill"
+      test "$skill" -ef "${cfg.home-files}/.codex/skills/git-operation"
+      for path in SKILL.md scripts/check.py; do
+        test -L "$skill.backup/$path"
+        test ! -L "$skill/$path"
+        cmp "${../home/files/codex/skills/git-operation}/$path" "$skill/$path"
+      done
       for path in "''${targets[@]}"; do
         test -L "$HOME/$path"
         test "$HOME/$path" -ef "${cfg.home-files}/$path"
@@ -257,11 +273,13 @@ in
       ''
         export HOME="$TMPDIR/home"
         export CODEX_HOME="$HOME/.codex"
-        mkdir -p "$CODEX_HOME/rules"
+        mkdir -p "$CODEX_HOME/rules" "$CODEX_HOME/skills"
         ln -s ${files}/.codex/rules/git.rules "$CODEX_HOME/rules/git.rules"
-        skill=${files}/.codex/skills/git-operation
+        skill="$CODEX_HOME/skills/git-operation"
+        ln -s ${files}/.codex/skills/git-operation "$skill"
         test -f ${files}/.codex/AGENTS.md
-        test -f "$skill/SKILL.md"
+        codex debug prompt-input > "$TMPDIR/prompt.json"
+        grep -Fq 'git-operation/SKILL.md' "$TMPDIR/prompt.json"
 
         expect() {
           local status=0 decision expected="$1" code="$2"

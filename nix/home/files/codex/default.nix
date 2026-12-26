@@ -14,19 +14,22 @@ let
     ".codex/rules/github.rules" = ./rules/github.rules;
     ".codex/rules/obsidian.rules" = ./rules/obsidian.rules;
     ".codex/rules/terraform.rules" = ./rules/terraform.rules;
-    ".codex/skills/git-operation/SKILL.md" = ./skills/git-operation/SKILL.md;
-    ".codex/skills/git-operation/scripts/check.py" = ./skills/git-operation/scripts/check.py;
     ".local/bin/gh-auth-status" = ../bin/gh-auth-status;
     ".local/bin/git-push-origin" = ../bin/git-push-origin;
     ".local/bin/nix-build-check" = ../bin/nix-build-check;
   };
 in
 {
-  home.file = lib.mapAttrs (target: source: {
-    inherit source;
-    executable = lib.hasPrefix ".local/bin/" target;
-    force = true;
-  }) files;
+  home.file =
+    lib.mapAttrs (target: source: {
+      inherit source;
+      executable = lib.hasPrefix ".local/bin/" target;
+      force = true;
+    }) files
+    // {
+      # Codex follows directory symlinks but skips symlinked SKILL.md files.
+      ".codex/skills/git-operation".source = ./skills/git-operation;
+    };
 
   # force skips collision checks, but linkGeneration still backs up regular files.
   home.activation.replaceCodexFiles =
