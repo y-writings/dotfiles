@@ -6,6 +6,10 @@
 
 GitHub CLI の認証状態は `gh-auth-status` で確認する。
 
+## ダウンロード
+
+Hugging Face には `hf download`、GitHub Releases には `gh release download` を使う。
+
 ## Terraform
 
 AI は IaC の開発・保守と `plan` による差分確認までを担当する。開発用の `init` は事前に承認を得る。

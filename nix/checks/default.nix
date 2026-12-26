@@ -76,6 +76,34 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
+  codex-download =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+    in
+    pkgs.runCommand "codex-download-check"
+      {
+        nativeBuildInputs = [
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        rules=${files}/.codex/rules/downloads.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er '.decision // "unmatched"'
+        }
+        test "$(decision hf download org/model --local-dir ./models)" = allow
+        test "$(decision gh release download v1 --repo org/repo --dir ./assets)" = allow
+        test "$(decision hf upload org/model model.bin)" = unmatched
+        test "$(decision gh release upload v1 file.zip)" = unmatched
+        test "$(decision download https://github.com/org/repo/file file)" = unmatched
+        test "$(decision curl -fsSL https://github.com/org/repo/file)" = prompt
+        test "$(decision curl -fLsS --proto =https -o file https://example.org)" = prompt
+        touch "$out"
+      '';
+
   codex-gh-auth-status =
     let
       files = (homeConfiguration [ ]).config.home-files;
