@@ -12,12 +12,11 @@ in
   xdg.enable = true;
 
   home.file.".codex/AGENTS.md".source = ./codex/AGENTS.md;
+  home.file.".codex/rules/development.rules".source = ./codex/rules/development.rules;
   home.file.".codex/rules/diagnostics.rules".source = ./codex/rules/diagnostics.rules;
   home.file.".codex/rules/downloads.rules".source = ./codex/rules/downloads.rules;
   home.file.".codex/rules/git.rules".source = ./codex/rules/git.rules;
   home.file.".codex/rules/github.rules".source = ./codex/rules/github.rules;
-  home.file.".codex/rules/go.rules".source = ./codex/rules/go.rules;
-  home.file.".codex/rules/nix.rules".source = ./codex/rules/nix.rules;
   home.file.".codex/rules/terraform.rules".source = ./codex/rules/terraform.rules;
   home.file.".codex/skills/git-operation".source = ./codex/skills/git-operation;
 
