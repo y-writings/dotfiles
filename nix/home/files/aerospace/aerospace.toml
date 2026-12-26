@@ -284,10 +284,6 @@ if.app-id = "com.superlogical.rex"
 run = ["move-node-to-workspace 3", "workspace 3"]
 
 [[on-window-detected]]
-if.app-id = "company.thebrowser.Browser"
-run = ["move-node-to-workspace 4", "workspace 4"]
-
-[[on-window-detected]]
 if.app-id = "com.google.Chrome"
 run = ["move-node-to-workspace 4"]
 

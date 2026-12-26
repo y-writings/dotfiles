@@ -52,7 +52,6 @@ in
 
     casks = [
       # browser
-      "arc"
       "google-chrome"
       "thebrowsercompany-dia"
       # editor
