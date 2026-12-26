@@ -9,27 +9,9 @@ let
   filesDir = "${paths.dotfilesRoot}/nix/home/files";
 in
 {
+  imports = [ ./codex ];
+
   xdg.enable = true;
-
-  home.file.".codex/AGENTS.md".source = ./codex/AGENTS.md;
-  home.file.".codex/rules/development.rules".source = ./codex/rules/development.rules;
-  home.file.".codex/rules/diagnostics.rules".source = ./codex/rules/diagnostics.rules;
-  home.file.".codex/rules/downloads.rules".source = ./codex/rules/downloads.rules;
-  home.file.".codex/rules/git.rules".source = ./codex/rules/git.rules;
-  home.file.".codex/rules/github.rules".source = ./codex/rules/github.rules;
-  home.file.".codex/rules/obsidian.rules".source = ./codex/rules/obsidian.rules;
-  home.file.".codex/rules/terraform.rules".source = ./codex/rules/terraform.rules;
-  home.file.".codex/skills/git-operation".source = ./codex/skills/git-operation;
-
-  home.file.".local/bin/gh-auth-status" = {
-    source = ./bin/gh-auth-status;
-    executable = true;
-  };
-
-  home.file.".local/bin/git-push-origin" = {
-    source = ./bin/git-push-origin;
-    executable = true;
-  };
 
   home.file.".local/bin/wbin" = {
     source = ./bin/wbin;

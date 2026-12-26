@@ -76,6 +76,38 @@ in
 {
   exported-home-base = (homeConfiguration [ ]).activationPackage;
 
+  codex-file-replacement =
+    let
+      cfg = (homeConfiguration [ ]).config;
+      inherit (cfg.home) activation;
+    in
+    pkgs.runCommand "codex-file-replacement-check" { nativeBuildInputs = [ pkgs.gettext ]; } ''
+      export HOME="$TMPDIR/home" HOME_MANAGER_BACKUP_EXT=backup
+      newGenPath="$TMPDIR/generation"
+      mkdir -p "$newGenPath" "$HOME/.codex/rules" "$HOME/.codex/skills/git-operation" "$HOME/.local/bin"
+      ln -s ${cfg.home-files} "$newGenPath/home-files"
+      echo keep > "$HOME/.codex/rules/local.rules"
+      echo original > "$HOME/.local/bin/wbin"
+      targets=(.codex/AGENTS.md .codex/rules/git.rules .codex/skills/git-operation/SKILL.md .local/bin/git-push-origin)
+      for path in "''${targets[@]}"; do
+        echo old > "$HOME/$path"
+      done
+
+      ${cfg.lib.bash.initHomeManagerLib}
+      ${activation.checkLinkTargets.data}
+      ${activation.replaceCodexFiles.data}
+      ${activation.linkGeneration.data}
+
+      for path in "''${targets[@]}"; do
+        test -L "$HOME/$path"
+        test "$HOME/$path" -ef "${cfg.home-files}/$path"
+        test ! -e "$HOME/$path.backup"
+      done
+      grep -qx keep "$HOME/.codex/rules/local.rules"
+      grep -qx original "$HOME/.local/bin/wbin.backup"
+      touch "$out"
+    '';
+
   codex-download =
     let
       files = (homeConfiguration [ ]).config.home-files;
