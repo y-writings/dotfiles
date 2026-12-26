@@ -17,7 +17,6 @@
       "expected_output": "The agent checks existing package lists for duplicates, recognizes ripgrep as a normal CLI available in nixpkgs, recommends Home Manager/Nix package management unless the user explicitly requests brew, and verifies Nix formatting/evaluation after editing.",
       "files": [
         "nix/home/packages-unstable.nix",
-        "nix/home/packages-stable.nix",
         "nix/darwin/homebrew/default.nix",
         "nix/darwin/homebrew/features.nix"
       ]
