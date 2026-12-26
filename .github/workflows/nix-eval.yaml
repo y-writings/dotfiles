@@ -11,41 +11,57 @@ jobs:
   nix-eval:
     name: nix-eval
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Detect changes requiring Nix evaluation
-        id: changes
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] || \
-            ! git diff --quiet "${BASE_SHA}" "${HEAD_SHA}" -- . \
-              ':(exclude,glob)**/*.md'; then
-            echo "nix=true" >> "${GITHUB_OUTPUT}"
-          else
-            echo "nix=false" >> "${GITHUB_OUTPUT}"
-          fi
       - name: Install Nix
-        if: steps.changes.outputs.nix == 'true'
         uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Restore and save Nix store
-        if: steps.changes.outputs.nix == 'true'
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: nix-eval-${{ runner.os }}-${{ hashFiles('flake.lock') }}
           restore-prefixes-first-match: nix-eval-${{ runner.os }}-
       - name: Evaluate public flake outputs
-        if: steps.changes.outputs.nix == 'true'
         run: |
           nix flake check path:. \
             --all-systems \
             --no-build \
             --no-update-lock-file \
             --keep-going
+      - name: Build Linux repository checks
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+
+          names = json.loads(
+              subprocess.check_output(
+                  [
+                      "nix",
+                      "eval",
+                      "--json",
+                      "path:.#checks.x86_64-linux",
+                      "--apply",
+                      "builtins.attrNames",
+                  ],
+                  text=True,
+              )
+          )
+          if not names:
+              raise SystemExit("No x86_64-linux checks are defined")
+          subprocess.check_call(
+              [
+                  "nix",
+                  "build",
+                  "--no-link",
+                  "--print-build-logs",
+                  "--no-update-lock-file",
+                  *[f".#checks.x86_64-linux.{name}" for name in names],
+              ]
+          )
+          PY
