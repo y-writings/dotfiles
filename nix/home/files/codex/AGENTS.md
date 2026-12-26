@@ -6,6 +6,10 @@
 
 GitHub CLI の認証状態は `gh-auth-status` で確認する。
 
+## Nix
+
+`nix build` による検証には `nix-build-check` を使う。
+
 ## ダウンロード
 
 Hugging Face には `hf download`、GitHub Releases には `gh release download` を使う。

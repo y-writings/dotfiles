@@ -18,6 +18,7 @@ let
     ".codex/skills/git-operation/scripts/check.py" = ./skills/git-operation/scripts/check.py;
     ".local/bin/gh-auth-status" = ../bin/gh-auth-status;
     ".local/bin/git-push-origin" = ../bin/git-push-origin;
+    ".local/bin/nix-build-check" = ../bin/nix-build-check;
   };
 in
 {

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+for arg do
+    case "$arg" in
+        --profile|--profile=*)
+            echo 'nix-build-check: --profile is not allowed' >&2
+            exit 2
+            ;;
+    esac
+done
+
+exec nix build "$@"

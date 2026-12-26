@@ -18,4 +18,4 @@ case ${1-HEAD} in
 esac
 ref="refs/heads/$branch"
 git check-ref-format "$ref" || usage
-exec git push -u -- origin "$ref:$ref"
+exec git push -u --no-follow-tags -- origin "$ref:$ref"

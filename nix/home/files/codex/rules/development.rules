@@ -17,15 +17,24 @@ prefix_rule(pattern = ["golangci-lint", "run"], decision = "allow")
 
 # Nix
 prefix_rule(
-    pattern = ["nix", ["build", "eval", "search", "path-info", "log", "why-depends"]],
+    pattern = ["nix", "build"],
+    decision = "forbidden",
+    justification = "プロファイルの変更を防ぐため、ビルドには nix-build-check を使う。",
+    match = ["nix build", "nix build nixpkgs#hello --profile profile"],
+)
+prefix_rule(
+    pattern = ["nix-build-check"],
+    decision = "allow",
+    match = ["nix-build-check --no-link nixpkgs#hello"],
+)
+prefix_rule(
+    pattern = ["nix", ["eval", "search", "path-info", "log", "why-depends"]],
     decision = "allow",
 )
 prefix_rule(pattern = ["nix", "flake", ["check", "show", "metadata"]], decision = "allow")
 prefix_rule(pattern = ["nix", "derivation", "show"], decision = "allow")
 prefix_rule(pattern = [["darwin-rebuild", "home-manager"], "build"], decision = "allow")
 
-# A prefix rule can detect --profile only when it immediately follows build.
-prefix_rule(pattern = ["nix", "build", "--profile"], decision = "prompt")
 prefix_rule(
     pattern = ["nix", "profile", ["add", "install", "remove", "upgrade", "rollback", "wipe-history"]],
     decision = "prompt",

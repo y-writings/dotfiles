@@ -177,6 +177,72 @@ in
         touch "$out"
       '';
 
+  codex-nix-build =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+      nixMock = pkgs.writeShellScriptBin "nix" ''
+        printf '%s\n' "$@" > "$TMPDIR/nix-args"
+      '';
+    in
+    pkgs.runCommand "codex-nix-build-check"
+      {
+        nativeBuildInputs = [
+          nixMock
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        wrapper=${files}/.local/bin/nix-build-check
+        rules=${files}/.codex/rules/development.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er .decision
+        }
+        test "$(decision nix build --no-link .#app)" = forbidden
+        test "$(decision nix build .#app --profile profile)" = forbidden
+        test "$(decision nix-build-check --no-link .#app)" = allow
+        test "$(decision nix eval .#app)" = allow
+
+        "$wrapper" --no-link .#app --argstr name "two words"
+        printf '%s\n' build --no-link .#app --argstr name "two words" > expected
+        diff expected "$TMPDIR/nix-args"
+        rm "$TMPDIR/nix-args"
+        reject() {
+          local status=0
+          "$wrapper" "$@" 2>/dev/null || status=$?
+          test "$status" = 2
+          test ! -e "$TMPDIR/nix-args"
+        }
+        reject --profile profile .#app
+        reject .#app --profile profile
+        reject --no-link .#app --profile=profile
+        touch "$out"
+      '';
+
+  codex-git-push-origin =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+    in
+    pkgs.runCommand "codex-git-push-origin-check" { nativeBuildInputs = [ pkgs.git ]; } ''
+      export HOME="$TMPDIR/home"
+      mkdir -p "$HOME"
+      git init --bare -q "$TMPDIR/remote.git"
+      git init -q -b feature/demo work
+      cd work
+      git config user.name Test
+      git config user.email test@example.com
+      git config push.followTags true
+      git remote add origin "$TMPDIR/remote.git"
+      git commit --allow-empty -qm initial
+      git tag -a v1 -m release
+      ${files}/.local/bin/git-push-origin
+      test "$(git -C "$TMPDIR/remote.git" for-each-ref --format='%(refname)')" = refs/heads/feature/demo
+      test "$(git rev-parse --abbrev-ref '@{upstream}')" = origin/feature/demo
+      touch "$out"
+    '';
+
   codex-git-operation =
     let
       files = (homeConfiguration [ ]).config.home-files;
