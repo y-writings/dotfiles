@@ -2,8 +2,9 @@ prefix_rule(
     pattern = [
         "git",
         [
-            "diff", "log", "add", "commit",
-            "switch", "checkout", "cherry-pick", "worktree", "fetch", "ls-remote",
+            "diff", "log", "add", "commit", "restore",
+            "switch", "checkout", "cherry-pick", "merge", "rebase", "worktree",
+            "fetch", "pull", "ls-remote",
         ],
     ],
     decision = "allow",
