@@ -171,6 +171,45 @@ in
       touch "$out"
     '';
 
+  zed-keymap =
+    pkgs.runCommand "zed-keymap-check"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+      }
+      ''
+        python3 - <<'PY'
+        import json
+        import re
+        from pathlib import Path
+
+        root = Path("${../../..}")
+        text = (root / "nix/home/files/zed/keymap.json").read_text()
+        data = json.loads(re.sub(r",\s*([}\]])", r"\1", text))
+
+        seen = {}
+        duplicates = []
+        for index, entry in enumerate(data):
+            context = entry.get("context", "")
+            for section in ("bindings", "unbind"):
+                for key in (entry.get(section) or {}):
+                    ident = (context, section, key)
+                    if ident in seen:
+                        duplicates.append(
+                            f"{section} {key!r} in context {context!r} "
+                            f"is defined at entries {seen[ident]} and {index}"
+                        )
+                    else:
+                        seen[ident] = index
+
+        if duplicates:
+            raise SystemExit(
+                "Zed keymap has duplicate context bindings; later entries hide earlier ones:\n"
+                + "\n".join(duplicates)
+            )
+        PY
+        touch "$out"
+      '';
+
   nixfmt =
     pkgs.runCommand "nixfmt-check"
       {
