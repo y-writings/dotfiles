@@ -6,10 +6,18 @@ let
       allowlist,
       fieldName,
     }:
-    if builtins.isList value then
-      builtins.filter (item: builtins.isString item && builtins.elem item allowlist) value
+    if !(builtins.isList value) then
+      throw "${fieldName} in ~/.config/nix/user.toml must be an array (list)"
     else
-      throw "${fieldName} in ~/.config/nix/user.toml must be an array (list)";
+      let
+        invalid = builtins.filter (
+          item: !(builtins.isString item) || !(builtins.elem item allowlist)
+        ) value;
+      in
+      if invalid != [ ] then
+        throw "${fieldName} in ~/.config/nix/user.toml contains unsupported values: ${builtins.toJSON invalid}. Allowed values: ${builtins.concatStringsSep ", " allowlist}"
+      else
+        value;
 
   sanitizeStringAttrsAllowlist =
     {
