@@ -113,6 +113,15 @@ in
       ${activation.linkGeneration.data}
       ${activation.installCodexRules.data}
 
+      echo '{"hooks":{"SessionStart":[{"hooks":[{"command":"keep"}]}]}}' > "$HOME/.codex/hooks.json"
+      ${activation.installNixBuildHook.data}
+      ${activation.installNixBuildHook.data}
+      ${pkgs.jq}/bin/jq -e '
+        .hooks.SessionStart[0].hooks[0].command == "keep" and
+        (.hooks.PreToolUse | length) == 1 and
+        .hooks.PreToolUse[0].hooks[0].command == "jq -f \"$HOME/.codex/quote-nix-build.jq\""
+      ' "$HOME/.codex/hooks.json"
+
       test -L "$skill"
       test "$skill" -ef "${cfg.home-files}/.codex/skills/git-operation"
       for path in SKILL.md scripts/check.py; do
@@ -162,6 +171,65 @@ in
         test "$(decision download https://github.com/org/repo/file file)" = unmatched
         test "$(decision curl -fsSL https://github.com/org/repo/file)" = prompt
         test "$(decision curl -fLsS --proto =https -o file https://example.org)" = prompt
+        touch "$out"
+      '';
+
+  codex-compose-local =
+    let
+      files = (homeConfiguration [ ]).config.home-files;
+      dockerMock = pkgs.writeShellScriptBin "docker" ''
+        printf '%s\n' "$@" > "$TMPDIR/docker-args"
+      '';
+    in
+    pkgs.runCommand "codex-compose-local-check"
+      {
+        nativeBuildInputs = [
+          dockerMock
+          pkgs.codex
+          pkgs.jq
+        ];
+      }
+      ''
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        wrapper=${files}/.local/bin/compose-local
+        rules=${files}/.codex/rules/development.rules
+        decision() {
+          codex execpolicy check --rules "$rules" -- "$@" | jq -er '.decision // "unmatched"'
+        }
+        test "$(decision compose-local -p demo -f compose.yml up --build)" = allow
+        test "$(decision docker compose -p demo push)" = unmatched
+        test "$(decision docker compose push)" = forbidden
+
+        accept() {
+          "$wrapper" "$@"
+          printf '%s\n' compose "$@" > expected
+          diff expected "$TMPDIR/docker-args"
+          rm "$TMPDIR/docker-args"
+        }
+        reject() {
+          local status=0
+          "$wrapper" "$@" 2>/dev/null || status=$?
+          test "$status" = 2
+          test ! -e "$TMPDIR/docker-args"
+        }
+        accept -p demo -f compose.yml -f "local override.yml" --env-file base.env --env-file test.env up --build -d
+        accept --project-name=demo --file=compose.yml --profile test run --rm app echo "two words"
+        accept -f compose.yml exec -T db sh -c 'echo "$HOME"'
+        accept --env-file=test.env build --no-cache app
+        accept config --quiet
+        accept stop test-postgres
+        accept rm -sf test-postgres
+        accept down -v
+        reject
+        reject -f
+        reject -p --file up
+        reject --unknown up
+        reject -p demo push
+        reject --profile=test publish
+        reject -f compose.yml build app --push
+        reject build --push=true
+        reject config --output file
         touch "$out"
       '';
 
@@ -233,6 +301,23 @@ in
         test "$(decision nix build .#app --profile profile)" = forbidden
         test "$(decision nix-build-check --no-link .#app)" = allow
         test "$(decision nix eval .#app)" = allow
+
+        rewrite() {
+          jq -n --arg command "$1" '{tool_name:"Bash", tool_input:{command:$command}}' |
+            jq -f ${files}/.codex/quote-nix-build.jq |
+            jq -r '.hookSpecificOutput.updatedInput.command'
+        }
+        test "$(rewrite "nix-build-check --no-link .#app 'nixpkgs#hello' .#checks.aarch64-darwin.test")" = \
+          "nix-build-check --no-link '.#app' 'nixpkgs#hello' '.#checks.aarch64-darwin.test'"
+        test "$(rewrite 'nix-build-check ".#app"')" = "nix-build-check '.#app'"
+        quote="'"
+        test "$(rewrite "nix-build-check $quote$quote.#app$quote$quote")" = "nix-build-check '.#app'"
+        test -z "$(rewrite "nix-build-check '.#app")"
+        test -z "$(rewrite "nix-build-check '.#app'")"
+        test -z "$(rewrite 'nix-build-check .#app && echo done')"
+        test -z "$(rewrite 'nix-build-check --profile result .#app')"
+        test -z "$(rewrite 'nix-build-check .#app $target')"
+        test -z "$(rewrite 'nix build .#app')"
 
         "$wrapper" --no-link .#app --argstr name "two words"
         printf '%s\n' build --no-link .#app --argstr name "two words" > expected

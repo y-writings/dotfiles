@@ -19,7 +19,11 @@ Hugging Face には `hf download`、GitHub Releases には `gh release download`
 
 ## Docker
 
-ローカルの動作確認には `docker compose up --build` を使い、検証用のコンテナとボリュームは削除してよい。
+ローカルの Docker Compose 操作には `compose-local` を使う。
+動作確認用のコンテナは `compose-local up --build` で起動する。
+`-p`、`-f`、`--env-file`、`--profile` はサブコマンドの前に指定する。
+作業先は `workdir` で指定し、できるだけ環境変数の前置やリダイレクトを避けて単独で実行する。
+検証用のコンテナとボリュームは削除してよい。
 コンテナレジストリへの push は行わない。
 
 ## Terraform
