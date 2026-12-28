@@ -7,6 +7,7 @@
 let
   files = {
     ".codex/AGENTS.md" = ./AGENTS.md;
+    ".codex/quote-nix-build.jq" = ./quote-nix-build.jq;
     ".codex/rules/development.rules" = ./rules/development.rules;
     ".codex/rules/diagnostics.rules" = ./rules/diagnostics.rules;
     ".codex/rules/downloads.rules" = ./rules/downloads.rules;
@@ -14,11 +15,38 @@ let
     ".codex/rules/github.rules" = ./rules/github.rules;
     ".codex/rules/obsidian.rules" = ./rules/obsidian.rules;
     ".codex/rules/terraform.rules" = ./rules/terraform.rules;
+    ".local/bin/compose-local" = ../bin/compose-local;
     ".local/bin/gh-auth-status" = ../bin/gh-auth-status;
     ".local/bin/git-push-origin" = ../bin/git-push-origin;
     ".local/bin/nix-build-check" = ../bin/nix-build-check;
   };
   ruleFiles = lib.filter (lib.hasPrefix ".codex/rules/") (builtins.attrNames files);
+  # Other tools also register hooks here, so keep hooks.json writable and merge our entry.
+  installNixBuildHook = pkgs.writeShellScript "install-nix-build-hook" ''
+    set -eu
+    cd "$HOME/.codex"
+    if [[ -L hooks.json ]]; then
+      echo "Refusing to replace symlinked hooks.json" >&2
+      exit 1
+    fi
+    input=/dev/null
+    if [[ -e hooks.json ]]; then input=hooks.json; fi
+    tmp=$(${pkgs.coreutils}/bin/mktemp hooks.json.XXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    ${pkgs.jq}/bin/jq -es --arg cmd 'jq -f "$HOME/.codex/quote-nix-build.jq"' '
+      if length == 0 then {}
+      elif length == 1 and (.[0] | type) == "object" then .[0]
+      else error("Invalid hooks.json") end
+      | if any(.hooks.PreToolUse[]?.hooks[]?; .command == $cmd) then .
+        else .hooks.PreToolUse += [{
+          matcher: "^Bash$",
+          hooks: [{type: "command", command: $cmd}]
+        }] end
+    ' "$input" > "$tmp"
+    if ! cmp -s "$input" "$tmp"; then
+      mv "$tmp" hooks.json
+    fi
+  '';
 in
 {
   home.file =
@@ -65,5 +93,9 @@ in
       run ${pkgs.coreutils}/bin/install -m 0444 -T -- "${config.home-files}/$file" "$HOME/$file"
     done
     unset file
+  '';
+
+  home.activation.installNixBuildHook = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${installNixBuildHook}
   '';
 }

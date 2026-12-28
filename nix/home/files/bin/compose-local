@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    echo 'usage: compose-local [-p NAME] [-f FILE] [--env-file FILE] [--profile NAME] COMMAND [ARGS...]' >&2
+    exit 2
+}
+
+# Parse a copy so repeated files, argument boundaries and their order survive.
+validate() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -p|--project-name|-f|--file|--env-file|--profile)
+                shift
+                case ${1-} in ''|-*) usage ;; esac
+                ;;
+            --project-name=?*|--file=?*|--env-file=?*|--profile=?*) ;;
+            *) break ;;
+        esac
+        shift
+    done
+
+    case ${1-} in
+        ls|ps|images|logs|top|up|run|exec|down|start|stop|restart|rm) ;;
+        config)
+            [ "$#" -eq 2 ] || usage
+            case "$2" in -q|--quiet|--services) ;; *) usage ;; esac
+            ;;
+        build)
+            shift
+            # Only local build options, never --push or future output modes.
+            for arg do
+                case "$arg" in
+                    --no-cache|--pull|--with-dependencies|-q|--quiet|--build-arg=?*) ;;
+                    -*) usage ;;
+                esac
+            done
+            ;;
+        *) usage ;;
+    esac
+}
+
+validate "$@"
+exec docker compose "$@"
