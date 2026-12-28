@@ -6,6 +6,9 @@
 
 GitHub CLI の認証状態は `gh-auth-status` で確認する。
 
+GitHub の参照には専用の `gh` サブコマンドを優先し、必要な情報を取得できない場合に限り `gh api` を使う。
+GitHub Actions のジョブログは `gh run view --job <job-id> --log` で取得する。
+
 ## Nix
 
 `nix build` による検証には `nix-build-check` を使う。
