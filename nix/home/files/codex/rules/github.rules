@@ -13,8 +13,20 @@ prefix_rule(
 prefix_rule(
     pattern = ["gh", ["repo", "run"], "view"],
     decision = "allow",
-    match = ["gh repo view", "gh run view 42 --log-failed"],
+    match = ["gh repo view", "gh run view 42 --log-failed", "gh run view --job 42 --log"],
     not_match = ["gh repo delete", "gh run cancel 42"],
+)
+prefix_rule(
+    pattern = ["gh", "run", ["list", "watch"]],
+    decision = "allow",
+    match = ["gh run list", "gh run watch 42"],
+    not_match = ["gh run cancel 42", "gh run rerun 42"],
+)
+prefix_rule(
+    pattern = ["gh", "workflow", ["list", "view"]],
+    decision = "allow",
+    match = ["gh workflow list", "gh workflow view ci.yml"],
+    not_match = ["gh workflow run ci.yml", "gh workflow disable ci.yml"],
 )
 
 prefix_rule(
