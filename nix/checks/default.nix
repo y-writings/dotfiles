@@ -86,7 +86,13 @@ in
       newGenPath="$TMPDIR/generation"
       skill="$HOME/.codex/skills/git-operation"
       mkdir -p "$newGenPath" "$HOME/.codex/rules" "$skill/scripts" "$HOME/.local/bin"
-      ln -s ${cfg.home-files} "$newGenPath/home-files"
+      # Stand in for the writable checkout while exercising Home Manager's links.
+      test ${cfg.home-files}/.codex/rules -ef "${dotfilesRoot}/nix/home/files/codex/rules"
+      checkout="$TMPDIR/checkout"
+      cp -R ${cfg.home-files}/.codex/rules/ "$checkout"
+      cp -R ${cfg.home-files} "$newGenPath/home-files"
+      chmod u+w "$checkout" "$newGenPath/home-files/.codex"
+      ln -sfnT "$checkout" "$newGenPath/home-files/.codex/rules"
       # The previous generation linked the two files individually.
       oldGenPath="$TMPDIR/old-generation"
       oldSkill="$oldGenPath/home-files/.codex/skills/git-operation"
@@ -109,9 +115,20 @@ in
 
       ${cfg.lib.bash.initHomeManagerLib}
       ${activation.checkLinkTargets.data}
-      ${activation.replaceCodexFiles.data}
+      replaceCodexFiles() {
+        ${activation.replaceCodexFiles.data}
+      }
+      echo local > "$checkout/default.rules"
+      if (replaceCodexFiles) > "$TMPDIR/conflict" 2>&1; then
+        echo "Conflicting default.rules must stop migration" >&2
+        exit 1
+      fi
+      grep -q 'default.rules' "$TMPDIR/conflict"
+      grep -qx local "$checkout/default.rules"
+      grep -qx keep "$HOME/.codex/rules/default.rules"
+      unlink "$checkout/default.rules"
+      replaceCodexFiles
       ${activation.linkGeneration.data}
-      ${activation.installCodexRules.data}
 
       echo '{"hooks":{"SessionStart":[{"hooks":[{"command":"keep"}]}]}}' > "$HOME/.codex/hooks.json"
       ${activation.installNixBuildHook.data}
@@ -134,14 +151,18 @@ in
         test "$HOME/$path" -ef "${cfg.home-files}/$path"
         test ! -e "$HOME/$path.backup"
       done
-      for rule in ${cfg.home-files}/.codex/rules/*.rules; do
-        target="$HOME/.codex/rules/''${rule##*/}"
-        test -f "$target" && test ! -L "$target" || exit 1
-        cmp "$rule" "$target"
-        test ! -e "$target.backup"
-      done
-      test ! -e "$HOME/.codex/rules/obsolete.rules"
-      grep -qx keep "$HOME/.codex/rules/default.rules"
+      rules="$HOME/.codex/rules"
+      test -L "$rules"
+      test "$rules" -ef "$checkout"
+      test ! -L "$rules/git.rules"
+      cmp ${../home/files/codex/rules/git.rules} "$rules/git.rules"
+      test ! -e "$rules/obsolete.rules"
+      grep -qx old "$rules.backup/git.rules"
+      grep -qx keep "$rules.backup/default.rules"
+      grep -qx keep "$rules/default.rules"
+      echo updated > "$rules/default.rules"
+      replaceCodexFiles
+      grep -qx updated "$checkout/default.rules"
       grep -qx original "$HOME/.local/bin/wbin.backup"
       touch "$out"
     '';
@@ -371,13 +392,15 @@ in
       ''
         export HOME="$TMPDIR/home"
         export CODEX_HOME="$HOME/.codex"
-        mkdir -p "$CODEX_HOME/rules" "$CODEX_HOME/skills"
+        mkdir -p "$TMPDIR/rules" "$CODEX_HOME/skills"
+        ln -s "$TMPDIR/rules" "$CODEX_HOME/rules"
         cp ${files}/.codex/rules/git.rules "$CODEX_HOME/rules/git.rules"
         skill="$CODEX_HOME/skills/git-operation"
         ln -s ${files}/.codex/skills/git-operation "$skill"
         test -f ${files}/.codex/AGENTS.md
         codex debug prompt-input > "$TMPDIR/prompt.json"
         grep -Fq 'git-operation/SKILL.md' "$TMPDIR/prompt.json"
+        grep -Fq 'push-origin' "$TMPDIR/prompt.json"
 
         expect() {
           local status=0 decision expected="$1" code="$2"

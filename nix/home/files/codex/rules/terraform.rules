@@ -1,5 +1,5 @@
-# Local checks use the sandbox. Allow planning and remote inspection.
-prefix_rule(pattern = ["terraform", ["plan", "show", "output", "query"]], decision = "allow")
+# Allow provider-based validation, planning and remote inspection.
+prefix_rule(pattern = ["terraform", ["validate", "plan", "show", "output", "query"]], decision = "allow")
 prefix_rule(pattern = ["terraform", "state", ["identities", "list", "pull", "show"]], decision = "allow")
 prefix_rule(pattern = ["terraform", "workspace", "list"], decision = "allow")
 
