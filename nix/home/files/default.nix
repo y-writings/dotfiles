@@ -9,7 +9,10 @@ let
   filesDir = "${paths.dotfilesRoot}/nix/home/files";
 in
 {
-  imports = [ ./codex ];
+  imports = [
+    ./codex
+    ./wake-check
+  ];
 
   xdg.enable = true;
 

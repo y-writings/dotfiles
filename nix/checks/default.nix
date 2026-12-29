@@ -446,6 +446,24 @@ in
         touch "$out"
       '';
 
+  wake-check =
+    let
+      agent = (homeConfiguration [ ]).config.launchd.agents.wake-check;
+      args = agent.config.ProgramArguments;
+    in
+    assert agent.enable && agent.config.RunAtLoad && agent.config.KeepAlive;
+    assert agent.domain == "gui" && agent.config.Label == "org.nix-community.home.wake-check";
+    assert
+      pkgs.lib.take 2 args == [
+        "/bin/zsh"
+        "-f"
+      ];
+    pkgs.runCommand "wake-check-test" { nativeBuildInputs = [ pkgs.zsh ]; } ''
+      test -x ${builtins.elemAt args 3}
+      zsh -f ${./wake-check.zsh} ${builtins.elemAt args 2}
+      touch "$out"
+    '';
+
   herdr-title-sync =
     let
       home = (homeConfiguration [ ]).config;
