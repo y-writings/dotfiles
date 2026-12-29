@@ -79,3 +79,28 @@ Darwin では `nix build .#checks.aarch64-darwin.herdr-title-sync` でもテス�
 neo と studio では、Nix 適用後に `launchctl print "gui/$(id -u)/org.nix-community.home.herdr-title-sync"` で PID を確認し、同じ設定を再適用して PID が維持されることを確認します。
 別プロジェクトの Zed スレッドを開いたまま、非アクティブなスレッドで実行中、承認待ち、完了の各表示を確認します。
 完了したペインを確認しても時刻が維持されることと、最後のエージェントを終了すると通常タイトルに戻ることも確認します。
+
+## wake-check
+
+この構成を適用した各 Mac で、Home Manager が GUI ログイン時に
+`org.nix-community.home.wake-check` を起動します。ログイン前の起動処理は記録しません。
+
+- 起動直後と macOS のスリープ復帰通知を受けた直後は、5 分間、約 3 秒ごとに記録します。
+- 通常は 5 分ごとに記録します。復帰通知を受けると待機を打ち切り、再び集中記録します。
+- 保存先は各ユーザーの `~/Library/Logs/wake-check/wake-check-YYYY-MM-DD.log` です。
+  最終更新から 7 日以上経過した日別ログを削除します。外部には送信しません。
+- CPU 使用率と RSS の上位プロセス、Spotlight・Siri などの関連プロセス、圧縮メモリ、
+  スワップ使用量・増減、各 en インターフェースのリンク状態と IPv4 の有無を記録します。
+  引数、SSID、IP アドレスは記録しません。リンク状態と外部への疎通は別です。
+
+`start` はエージェントの起動、`wake` は復帰通知、`burst` は集中記録、`periodic` は通常記録です。
+スワップの in/out は前回の記録からの累計です。復帰時はスリープ前の時間も含むため
+`interval` と合わせて確認します。
+
+```sh
+launchctl print "gui/$(id -u)/org.nix-community.home.wake-check"
+tail -n 60 "$HOME/Library/Logs/wake-check/wake-check-$(date +%F).log"
+```
+
+リポジトリのルートで `nix build .#checks.aarch64-darwin.wake-check` を実行すると、
+実機の構成を切り替えずに通知プログラムのビルドと記録処理のテストができます。
