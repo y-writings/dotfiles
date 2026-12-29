@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  paths,
   pkgs,
   ...
 }:
@@ -8,19 +9,11 @@ let
   files = {
     ".codex/AGENTS.md" = ./AGENTS.md;
     ".codex/quote-nix-build.jq" = ./quote-nix-build.jq;
-    ".codex/rules/development.rules" = ./rules/development.rules;
-    ".codex/rules/diagnostics.rules" = ./rules/diagnostics.rules;
-    ".codex/rules/downloads.rules" = ./rules/downloads.rules;
-    ".codex/rules/git.rules" = ./rules/git.rules;
-    ".codex/rules/github.rules" = ./rules/github.rules;
-    ".codex/rules/obsidian.rules" = ./rules/obsidian.rules;
-    ".codex/rules/terraform.rules" = ./rules/terraform.rules;
     ".local/bin/compose-local" = ../bin/compose-local;
     ".local/bin/gh-auth-status" = ../bin/gh-auth-status;
     ".local/bin/git-push-origin" = ../bin/git-push-origin;
     ".local/bin/nix-build-check" = ../bin/nix-build-check;
   };
-  ruleFiles = lib.filter (lib.hasPrefix ".codex/rules/") (builtins.attrNames files);
   # Other tools also register hooks here, so keep hooks.json writable and merge our entry.
   installNixBuildHook = pkgs.writeShellScript "install-nix-build-hook" ''
     set -eu
@@ -56,7 +49,9 @@ in
       force = true;
     }) files
     // {
-      # Codex follows directory symlinks but skips symlinked SKILL.md files.
+      # Codex discovers regular files through directory links and writes default.rules here.
+      ".codex/rules".source =
+        config.lib.file.mkOutOfStoreSymlink "${paths.dotfilesRoot}/nix/home/files/codex/rules";
       ".codex/skills/git-operation".source = ./skills/git-operation;
     };
 
@@ -64,19 +59,26 @@ in
   home.activation.replaceCodexFiles =
     lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
       ''
-        # Home Manager only removes links. Retire unchanged managed copies too.
-        if [[ -n "''${oldGenPath:-}" ]]; then
-          for oldRule in "$oldGenPath"/home-files/.codex/rules/*.rules; do
-            [[ -f "$oldRule" ]] || continue
-            file=".codex/rules/''${oldRule##*/}"
-            target="$HOME/$file"
-            if [[ ! -e "${config.home-files}/$file" && -f "$target" && ! -L "$target" ]] &&
-                cmp -s "$oldRule" "$target"; then
-              run ${pkgs.coreutils}/bin/unlink -- "$target"
-            fi
-          done
-          unset oldRule
+        # Preserve local approvals before Home Manager backs up the old directory.
+        rulesDir="$newGenPath/home-files/.codex/rules"
+        oldDefault="$HOME/.codex/rules/default.rules"
+        newDefault="$rulesDir/default.rules"
+        if [[ ! -d "$rulesDir" || ! -w "$rulesDir" ]]; then
+          errorEcho "Codex rules directory is missing or not writable: $rulesDir"
+          exit 1
         fi
+        if [[ ! -L "$HOME/.codex/rules" && ( -e "$oldDefault" || -L "$oldDefault" ) ]]; then
+          if [[ -L "$oldDefault" || ! -f "$oldDefault" || -L "$newDefault" ]]; then
+            errorEcho "Expected regular files for Codex approvals: $oldDefault and $newDefault"
+            exit 1
+          elif [[ ! -e "$newDefault" ]]; then
+            run ${pkgs.coreutils}/bin/cp -T --update=none-fail -- "$oldDefault" "$newDefault"
+          elif [[ ! -f "$newDefault" ]] || ! cmp -s "$oldDefault" "$newDefault"; then
+            errorEcho "Conflicting Codex approvals. Compare $oldDefault and $newDefault before retrying."
+            exit 1
+          fi
+        fi
+        unset rulesDir oldDefault newDefault
         for file in ${lib.escapeShellArgs (builtins.attrNames files)}; do
           target="$HOME/$file"
           if [[ -f "$target" && ! -L "$target" ]]; then
@@ -85,15 +87,6 @@ in
         done
         unset file target
       '';
-
-  # Codex skips symlinked .rules during discovery, even though explicit
-  # execpolicy checks follow them. Keep the directory writable for default.rules.
-  home.activation.installCodexRules = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    for file in ${lib.escapeShellArgs ruleFiles}; do
-      run ${pkgs.coreutils}/bin/install -m 0444 -T -- "${config.home-files}/$file" "$HOME/$file"
-    done
-    unset file
-  '';
 
   home.activation.installNixBuildHook = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     run ${installNixBuildHook}
