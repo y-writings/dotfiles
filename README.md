@@ -1,6 +1,7 @@
-# y-writings' personal dotfiles
+# yororaji's personal dotfiles
 
-macOS (`aarch64-darwin`) 環境を Nix + nix-darwin + Home Manager で宣言的に構築・管理するための dotfiles です。
+macOS (`aarch64-darwin`)
+環境を Nix + nix-darwin + Home Manager で宣言的に構築・管理するための dotfiles です。
 
 ## Initial Setup
 
@@ -8,7 +9,7 @@ macOS (`aarch64-darwin`) 環境を Nix + nix-darwin + Home Manager で宣言的�
 
 ```bash
 curl -fsSL -o bootstrap.sh \
-  https://raw.githubusercontent.com/y-writings/dotfiles/main/script/bootstrap.sh
+  https://raw.githubusercontent.com/yororaji/dotfiles/main/script/bootstrap.sh
 chmod +x bootstrap.sh
 ./bootstrap.sh
 ```
@@ -37,15 +38,17 @@ darwin-rebuild build --impure \
 
 ## Optional Features
 
-`enabledInstallFeatures` で追加できるオプション機能（Tailscale、LM Studio 等）の詳細は [docs/optional-features.md](docs/optional-features.md) を参照してください。
+`enabledInstallFeatures` で追加できるオプション機能（Tailscale、LM Studio 等）の詳細は
+[docs/optional-features.md](docs/optional-features.md) を参照してください。
 
 ## Reusable Outputs
 
-外部 flake（private 設定など）から利用できるよう、`lib.mkDarwinSystem`, `homeModules.default`, `darwinModules.default` を公開しています。
+外部 flake（private 設定など）から利用できるよう、`lib.mkDarwinSystem`,
+`homeModules.default`, `darwinModules.default` を公開しています。
 
 ```nix
 {
-  inputs.public-config.url = "github:y-writings/dotfiles";
+  inputs.public-config.url = "github:yororaji/dotfiles";
 
   outputs = { public-config, ... }: {
     darwinConfigurations.my-host = public-config.lib.mkDarwinSystem {
@@ -70,5 +73,7 @@ darwin-rebuild build --impure \
 }
 ```
 
-- `extraDarwinModules` / `extraHomeModules` はベース設定の後ろにマージされます（上書きする場合は `lib.mkForce` 等を使用）。
-- Darwin 側には `username`, `enabledInstallFeatures`、Home 側には `inputs`, `paths`, `secrets`, `gitIdentity` が渡されます。
+- `extraDarwinModules` / `extraHomeModules`
+  はベース設定の後ろにマージされます（上書きする場合は `lib.mkForce` 等を使用）。
+- Darwin 側には `username`, `enabledInstallFeatures`、Home
+  側には `inputs`, `paths`, `secrets`, `gitIdentity` が渡されます。
