@@ -3,7 +3,7 @@ name: install-pkgs
 description: Add packages to this dotfiles repository's Nix, nix-darwin, Home Manager, or Homebrew configuration. Use this skill whenever a user asks to install, add, move, or audit packages in this repo, especially when choosing between nix/home packages and nix/darwin/homebrew/ or when a Homebrew tap, cask, formula, or Brewfile failure is involved.
 compatibility: opencode
 metadata:
-  repository: y-writings/dotfiles
+  repository: yororaji/dotfiles
   domain: nix-darwin-home-manager-homebrew
 ---
 

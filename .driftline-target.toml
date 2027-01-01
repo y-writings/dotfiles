@@ -1,7 +1,7 @@
 version = 2
 
 [source]
-repository = "y-writings/templates"
+repository = "yororaji/templates"
 ref = "main"
 
 [files.LICENSE]

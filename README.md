@@ -56,7 +56,7 @@ darwin-rebuild build --impure \
       username = "your-user";
       paths = {
         homeDir = "/Users/your-user";
-        dotfilesRoot = "/Users/your-user/workspace/repos/github.com/y-writings/dotfiles-private";
+        dotfilesRoot = "/Users/your-user/workspace/repos/github.com/yororaji/dotfiles-private";
         workspacePath = "/Users/your-user/workspace";
         ghqRootPath = "/Users/your-user/workspace/repos";
       };

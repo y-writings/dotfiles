@@ -23,11 +23,11 @@
     };
 
     driftline = {
-      url = "github:y-writings/driftline";
+      url = "github:yororaji/driftline";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     skills-reconcile = {
-      url = "github:y-writings/skills-reconcile";
+      url = "github:yororaji/skills-reconcile";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

@@ -103,13 +103,13 @@
       "locked": {
         "lastModified": 1788657776,
         "narHash": "sha256-p5ogthOm6OIT+S2XqXBcrCzyMqkCHeCNR/eK3APO7vM=",
-        "owner": "y-writings",
+        "owner": "yororaji",
         "repo": "driftline",
         "rev": "5dda37056dca7ff0b24a2bf61f68df9ecade0d15",
         "type": "github"
       },
       "original": {
-        "owner": "y-writings",
+        "owner": "yororaji",
         "repo": "driftline",
         "type": "github"
       }
@@ -354,13 +354,13 @@
       "locked": {
         "lastModified": 1791174399,
         "narHash": "sha256-lEpb2CuvllI1d8vKx0QMJESLMaBYniJ7mwSQotknUQc=",
-        "owner": "y-writings",
+        "owner": "yororaji",
         "repo": "skills-reconcile",
         "rev": "f6c023d89617beef47c776a21cd1b05b3ee36190",
         "type": "github"
       },
       "original": {
-        "owner": "y-writings",
+        "owner": "yororaji",
         "repo": "skills-reconcile",
         "type": "github"
       }
