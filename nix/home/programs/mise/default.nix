@@ -3,7 +3,7 @@
   programs.mise = {
     enable = true;
     enableZshIntegration = true;
-    package = pkgs.mise;
+    package = pkgs.callPackage ./package.nix { };
 
     globalConfig = {
       settings.idiomatic_version_file_enable_tools = [ "node" ];
