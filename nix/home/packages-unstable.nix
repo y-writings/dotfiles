@@ -1,4 +1,25 @@
 { pkgs }:
+let
+  # Remove this Colima-only backport once flake.lock includes NixOS/nixpkgs#607718.
+  colimaPkgs =
+    if
+      pkgs.gfxstream.version != "0.1.2"
+      || pkgs.lib.hasInfix "IOSurfaceRef surface =" (pkgs.gfxstream.postPatch or "")
+    then
+      pkgs
+    else
+      pkgs.extend (
+        _: prev: {
+          gfxstream = prev.gfxstream.overrideAttrs (old: {
+            postPatch = old.postPatch + ''
+
+              substituteInPlace host/gl/glestranslator/EGL/MacNative.m \
+                --replace-fail 'IOSurfaceRef* surface = (IOSurfaceRef*)iosurface;' 'IOSurfaceRef surface = (IOSurfaceRef)iosurface;'
+            '';
+          });
+        }
+      );
+in
 with pkgs;
 [
   # lsp server
@@ -25,7 +46,7 @@ with pkgs;
   claude-code
   cloc
   codex
-  colima
+  colimaPkgs.colima
   commitlint
   curl
   delta
