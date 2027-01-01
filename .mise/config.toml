@@ -1,10 +1,14 @@
 [tasks.update]
 description = "Update flake inputs and GitHub packages"
 run = [
-  "sudo nix flake update",
+  "nix flake update",
   "./scripts/update-github-packages.sh",
-  "nix flake check --no-build",
+  "nix eval --no-update-lock-file --json .#packages.aarch64-darwin --apply 'builtins.mapAttrs (_: package: package.drvPath)'",
 ]
+
+[tasks.check]
+description = "Evaluate all flake checks for the current system without building"
+run = "nix flake check --no-build --no-update-lock-file"
 
 [tasks.rebuild]
 description = "Apply nix-darwin configuration"

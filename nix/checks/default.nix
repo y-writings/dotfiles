@@ -71,14 +71,17 @@ let
       ++ extraModules;
     };
 
+  baseHome = homeConfiguration [ ];
+  baseDarwinConfig = (mkDarwinSystem baseSystemArgs).config;
+
   lazygitSettings = (import ../home/programs/lazygit { inherit pkgs; }).programs.lazygit.settings;
 in
 {
-  exported-home-base = (homeConfiguration [ ]).activationPackage;
+  exported-home-base = baseHome.activationPackage;
 
   codex-file-replacement =
     let
-      cfg = (homeConfiguration [ ]).config;
+      cfg = baseHome.config;
       inherit (cfg.home) activation;
     in
     pkgs.runCommand "codex-file-replacement-check" { nativeBuildInputs = [ pkgs.gettext ]; } ''
@@ -169,7 +172,7 @@ in
 
   codex-download =
     let
-      files = (homeConfiguration [ ]).config.home-files;
+      files = baseHome.config.home-files;
     in
     pkgs.runCommand "codex-download-check"
       {
@@ -197,7 +200,7 @@ in
 
   codex-compose-local =
     let
-      files = (homeConfiguration [ ]).config.home-files;
+      files = baseHome.config.home-files;
       dockerMock = pkgs.writeShellScriptBin "docker" ''
         printf '%s\n' "$@" > "$TMPDIR/docker-args"
       '';
@@ -256,7 +259,7 @@ in
 
   codex-gh-auth-status =
     let
-      files = (homeConfiguration [ ]).config.home-files;
+      files = baseHome.config.home-files;
       ghMock = pkgs.writeShellScriptBin "gh" ''
         printf '%s\n' "$@" > "$TMPDIR/gh-args"
       '';
@@ -297,7 +300,7 @@ in
 
   codex-nix-build =
     let
-      files = (homeConfiguration [ ]).config.home-files;
+      files = baseHome.config.home-files;
       nixMock = pkgs.writeShellScriptBin "nix" ''
         printf '%s\n' "$@" > "$TMPDIR/nix-args"
       '';
@@ -358,7 +361,7 @@ in
 
   codex-git-push-origin =
     let
-      files = (homeConfiguration [ ]).config.home-files;
+      files = baseHome.config.home-files;
     in
     pkgs.runCommand "codex-git-push-origin-check" { nativeBuildInputs = [ pkgs.git ]; } ''
       export HOME="$TMPDIR/home"
@@ -380,7 +383,7 @@ in
 
   codex-git-operation =
     let
-      files = (homeConfiguration [ ]).config.home-files;
+      files = baseHome.config.home-files;
     in
     pkgs.runCommand "codex-git-operation-check"
       {
@@ -448,7 +451,7 @@ in
 
   wake-check =
     let
-      agent = (homeConfiguration [ ]).config.launchd.agents.wake-check;
+      agent = baseHome.config.launchd.agents.wake-check;
       args = agent.config.ProgramArguments;
     in
     assert agent.enable && agent.config.RunAtLoad && agent.config.KeepAlive;
@@ -466,7 +469,7 @@ in
 
   herdr-title-sync =
     let
-      home = (homeConfiguration [ ]).config;
+      home = baseHome.config;
       agent = home.launchd.agents.herdr-title-sync;
     in
     assert agent.enable && agent.config.RunAtLoad && agent.config.KeepAlive;
@@ -485,13 +488,12 @@ in
 
   dbeaver-vrapper = import ./dbeaver-vrapper.nix {
     inherit pkgs;
-    systemConfig = (mkDarwinSystem baseSystemArgs).config;
+    systemConfig = baseDarwinConfig;
   };
 
   github-package-management =
     let
-      configuration = homeConfiguration [ ];
-      homePackagePaths = map (package: package.outPath) configuration.config.home.packages;
+      homePackagePaths = map (package: package.outPath) baseHome.config.home.packages;
       githubPackageNames = builtins.attrNames githubPackages;
       githubPackageBulkUpdateFlags = pkgs.lib.mapAttrs (
         _: package: package.passthru.updateWithBulkUpdater or null
@@ -590,11 +592,10 @@ in
 
   rex =
     let
-      systemConfig = (mkDarwinSystem baseSystemArgs).config;
-      homeConfig = systemConfig.home-manager.users.${username};
+      homeConfig = baseDarwinConfig.home-manager.users.${username};
       caskNames = map (
         cask: if builtins.isString cask then cask else cask.name
-      ) systemConfig.homebrew.casks;
+      ) baseDarwinConfig.homebrew.casks;
       init = homeConfig.xdg.configFile."rex/init.lua";
     in
     assert builtins.elem "rex-app" caskNames;
@@ -609,8 +610,7 @@ in
 
   bottom-color-scheme =
     let
-      configuration = homeConfiguration [ ];
-      bottomConfig = configuration.config.programs.bottom;
+      bottomConfig = baseHome.config.programs.bottom;
       widgetStyles = bottomConfig.settings.styles.widgets;
     in
     assert bottomConfig.enable;
@@ -625,15 +625,11 @@ in
     '';
 
   git-wt-integration =
-    let
-      configuration = homeConfiguration [ ];
-    in
-    assert configuration.config.programs.git.settings.wt.basedir == ".worktrees";
-    assert configuration.config.programs.git.settings.rerere.enabled;
-    assert configuration.config.programs.git.settings.pull.rebase;
-    assert configuration.config.programs.git.settings.pull.autoStash;
-    assert pkgs.lib.hasPrefix "eval \"$(git wt --init zsh)\""
-      configuration.config.programs.zsh.initContent;
+    assert baseHome.config.programs.git.settings.wt.basedir == ".worktrees";
+    assert baseHome.config.programs.git.settings.rerere.enabled;
+    assert baseHome.config.programs.git.settings.pull.rebase;
+    assert baseHome.config.programs.git.settings.pull.autoStash;
+    assert pkgs.lib.hasPrefix "eval \"$(git wt --init zsh)\"" baseHome.config.programs.zsh.initContent;
     pkgs.runCommand "git-wt-integration-check" { } ''
       touch "$out"
     '';
@@ -832,7 +828,7 @@ in
       }
     ]).activationPackage;
 
-  exported-darwin-base = (mkDarwinSystem baseSystemArgs).config.system.build.toplevel;
+  exported-darwin-base = baseDarwinConfig.system.build.toplevel;
 
   exported-darwin-overlay =
     let

@@ -18,7 +18,15 @@ Xcode Command Line Tools、Determinate Nix、`~/.config/nix/user.toml`、nix-dar
 
 ## Maintenance
 
-初期セットアップ後の構成反映は `mise` で実行します。
+`mise run update` で flake の入力と GitHub パッケージを更新します。
+更新後は lock を変更せず、Mac 向け GitHub パッケージのビルド定義を評価します。
+パッケージに更新がある場合は、従来どおり `nix-update` がビルドも行います。
+
+Home Manager や nix-darwin を含むチェックは `mise run check` で評価できます。
+現在のシステム向けのチェックをビルドせずに評価するので、構成を反映する前に実行してください。
+PR の CI では引き続き全システムを評価します。
+
+構成を反映するには次のコマンドを実行します。
 
 ```bash
 mise run rebuild
