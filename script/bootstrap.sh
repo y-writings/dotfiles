@@ -4,7 +4,7 @@ set -e
 echo "=== Mac Bootstrap ==="
 
 repo_url="https://github.com/yororaji/dotfiles.git"
-repo_dir="${HOME}/workspace/repos/github.com/y-writings/dotfiles"
+repo_dir="${HOME}/workspace/repos/github.com/yororaji/dotfiles"
 repo_parent="$(dirname "$repo_dir")"
 bootstrap_user="${SUDO_USER:-${USER}}"
 
