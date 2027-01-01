@@ -65,23 +65,3 @@ jobs:
               ]
           )
           PY
-      - name: Compare update checks on the same lock
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          baseline="$RUNNER_TEMP/baseline"
-          git worktree add --detach "$baseline" "$BASE_SHA"
-          cmp flake.lock "$baseline/flake.lock"
-          echo "::notice::$(nix --version) on $(uname -m)"
-          measure() {
-            local label=$1
-            shift
-            /usr/bin/time -o "$RUNNER_TEMP/result" -f '%e seconds %M KiB' nix --system aarch64-darwin "$@"
-            echo "::notice::$label $(cat "$RUNNER_TEMP/result")"
-          }
-          for trial in 1 2; do
-            (cd "$baseline" && measure "baseline-$trial" flake check --no-build)
-            measure "update-$trial" eval --no-update-lock-file --json .#packages.aarch64-darwin --apply 'builtins.mapAttrs (_: package: package.drvPath)'
-            measure "check-$trial" flake check --no-build --no-update-lock-file
-          done
