@@ -15,18 +15,24 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-      - name: Exercise the unprivileged agent with a private log directory
+      - name: Test the sampling schedule and log rotation
         run: |
           dir=nix/home/files/wake-check
           cc -Wall -Werror -I"$dir" nix/checks/wake-check.c -o test-metrics
           ./test-metrics
           zsh -f nix/checks/wake-check.zsh "$PWD/$dir/wake-check.zsh"
+      - name: Compile the native sampler
+        run: |
+          dir=nix/home/files/wake-check
           cc -Wall -Werror -fobjc-arc -fblocks -framework Foundation -framework AppKit "$dir/wake-events.m" -o events
+      - name: Exercise the unprivileged agent with a private log directory
+        run: |
+          dir=nix/home/files/wake-check
           export HOME
           HOME=$(mktemp -d)
           cat > finite-stream <<'SCRIPT'
           #!/bin/sh
-          ./events private-argv-marker | awk '{print; fflush()} /^$/ && ++frames == 6 {exit}'
+          ./events private-argv-marker | perl -ne 'BEGIN { $| = 1 } print; last if /^$/ && ++$frames == 6'
           SCRIPT
           chmod +x finite-stream
           # EOF intentionally makes the launchd entry point exit with status 1.

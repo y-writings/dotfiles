@@ -148,7 +148,7 @@ static void tick(const char *event) {
         else puts("compressor (MiB) ?");
         processes();
         puts("");
-        fflush(stdout);
+        if (fflush(stdout) || ferror(stdout)) exit(1);
     }
 }
 
