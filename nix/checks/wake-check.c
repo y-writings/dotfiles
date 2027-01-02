@@ -54,6 +54,13 @@ int main(void) {
     assert(!strcmp(shortName("abc", 3), "?"));
     assert(!strcmp(shortName("a/b", 4), "?"));
     assert(!strcmp(shortName("x\ny", 4), "?"));
+    assert(pathState(1, 2, 0, 1, 2) == 0);
+    assert(pathState(1, 2, 0, 2, 2) == '*');
+    assert(pathState(1, 2, 0, 1, 3) == '*');
+    assert(pathState(1, 2, ENOENT, 0, 0) == '!');
+    assert(pathState(1, 2, EPERM, 0, 0) == '?');
+    assert(pathState(1, 2, EACCES, 0, 0) == '?');
+    assert(pathState(1, 2, EIO, 0, 0) == '?');
     IO old = {1, 500, 10};
     uint64_t r, w;
     assert(ioDelta(old, (IO){1, 500, 22}, &r, &w) && r == 0 && w == 12);

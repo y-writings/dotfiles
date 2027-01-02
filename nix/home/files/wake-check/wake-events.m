@@ -75,6 +75,31 @@ static uint64_t readUsage(pid_t pid, struct rusage_info_v2 *usage) {
     return usage->ri_proc_start_abstime;
 }
 
+// XNU may return vnode data without a usable path. Never resolve a relative
+// or potentially truncated value against the agent's own working directory.
+static char directoryState(pid_t pid, const struct vnode_info_path *cwd) {
+    const char *path = cwd->vip_path;
+    if (path[0] != '/' || strnlen(path, MAXPATHLEN) >= MAXPATHLEN - 1) return '?';
+    struct vinfo_stat held = cwd->vip_vi.vi_stat;
+    struct stat first = {0}, second = {0};
+    int error = stat(path, &first) ? errno : 0;
+    char state = pathState(held.vst_dev, held.vst_ino, error, first.st_dev, first.st_ino);
+    if (state != '!' && state != '*') return state;
+
+    // A chdir, rename or replacement between observations makes a stale
+    // indication ambiguous. Confirm both the held vnode and the lookup.
+    struct proc_vnodepathinfo again;
+    if (proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &again, sizeof(again)) != sizeof(again))
+        return '?';
+    struct vinfo_stat now = again.pvi_cdir.vip_vi.vi_stat;
+    if (held.vst_dev != now.vst_dev || held.vst_ino != now.vst_ino ||
+        held.vst_gen != now.vst_gen || strcmp(path, again.pvi_cdir.vip_path)) return '?';
+    int retry = stat(path, &second) ? errno : 0;
+    if (retry != error || (!retry && (first.st_dev != second.st_dev || first.st_ino != second.st_ino)))
+        return '?';
+    return state;
+}
+
 // Only the vnode identity participates in the sample-local numbering.
 // vn_getpath may fail even when XNU returns valid vnode statistics.
 static NSDictionary *directoryLabels(NSDictionary *sample) {
@@ -100,7 +125,9 @@ static NSDictionary *directoryLabels(NSDictionary *sample) {
                 if (!s.vst_ino || !S_ISDIR(s.vst_mode)) continue;
                 NSArray *key = @[@(s.vst_dev), @(s.vst_ino), @(s.vst_gen)];
                 if (!ids[key]) ids[key] = @(ids.count + 1);
-                labels[pid] = [NSString stringWithFormat:@"%@%@", ids[key], s.vst_nlink ? @"" : @"!"];
+                char state = directoryState(pid.intValue, &info.pvi_cdir);
+                labels[pid] = state ? [NSString stringWithFormat:@"%@%c", ids[key], state]
+                                    : [ids[key] stringValue];
             }
             result = labels;
         }

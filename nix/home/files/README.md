@@ -154,17 +154,23 @@ tail -n 60 "$HOME/Library/Logs/wake-check/wake-check-$(date +%F).log"
 - 作業ディレクトリはデバイス、ファイル番号、世代番号の組を同じ採取内だけで
   連番に置き換えます。元の番号やパスはログに残しません。
   ほかの時刻の同じ番号は別のディレクトリかもしれません。
-  末尾の `!` はリンク数がゼロのときだけ付きます。権限不足や取得失敗、
-  採取の時間切れは `?` です。元のパスが存在するかは検査しません。
-  番号やリンク数だけでプロセスが不要かどうかは判断できません。
+  番号だけなら、採取時に OS が返した絶対パスのデバイス番号とファイル番号が
+  保持中のディレクトリと一致しています。番号に続く記号は次の意味です。
+  - `!` はパスが見つからず、`*` は同じパスが別の対象を指しています。
+    どちらも再確認で結果が一致したときだけ付きます。
+  - `?` は権限不足や確認中の変化などで照合できなかった場合です。
+    番号自体が取れない場合や時間切れの場合は `?` だけを記録します。
+
+照合は採取時点の観測です。起動時のパスや削除の履歴は追跡しません。
+パスが見つからないことだけでプロセスが不要かどうかは判断できません。
 
 以下は説明用の合成例です。読みやすくするため `origin` 行を分けています。
 実際の名前は実行ファイルやバージョンによって変わります。
 
 ```text
 2027-01-01 12:00:03 JST burst
-origin 10=?/herdr/1 11=10/zsh/2 12=11/codex/2
-origin 20=?/Zed/1 21=20/codex-acp/3 22=21/codex/3
+origin 10=?/.herdr-wrapped/1 11=10/zsh/2 12=11/codex/2
+origin 20=?/zed/1 21=20/codex-acp/3 22=21/codex/3
 origin 30=20/nixd/3 31=30/nixd-eval/3 40=20/nixd/4 41=40/nixd-eval/4
 app=herdr sum=100/0/0/0 10=100/0/0/0
 app=zsh sum=20/0/0/0 11=20/0/0/0
@@ -180,7 +186,8 @@ nixd の 30 と評価用の 31 はディレクトリ 3、40 と 41 は 4 を共�
 （自身を含む）に、各 PID の Footprint を 1 回だけ加算します。
 
 ```sh
-awk -v roots=herdr,Zed,nixd -f nix/home/files/wake-check/footprint.awk \
+awk -v roots=.herdr-wrapped,zed,nixd \
+  -f nix/home/files/wake-check/footprint.awk \
   "$HOME/Library/Logs/wake-check/wake-check-$(date +%F).log"
 ```
 

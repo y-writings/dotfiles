@@ -35,7 +35,6 @@ def check(samples, children):
     assert re.search(r" \d+=\d+/\d+/\d+/\d+", samples)
     frames = samples.split("\norigin ")[1:]
     assert len(frames) == 6
-    states = set()
     for frame in frames:
         entries = dict(item.split("=") for item in frame.splitlines()[0].split())
         ids = []
@@ -45,24 +44,25 @@ def check(samples, children):
             ids.append(cwd)
         assert ids[0].isdigit() and ids[0] == ids[1]
         assert ids[2].isdigit() and ids[0] != ids[2]
-        states.add("unknown" if ids[3] == "?" else "zero-links" if ids[3].endswith("!") else "linked")
-    print("::notice::Removed test directory observed as " + ", ".join(sorted(states)))
+        assert re.fullmatch(r"\d+\*", ids[3]) and ids[4].isdigit()
+        assert re.fullmatch(r"\d+!", ids[5])
+        assert len({value.rstrip("!*") for value in ids}) == 5
 
 
 # Nested roots, duplicate rows and PID reuse in the next sample.
 example = """2027-01-01 12:00:00 JST start
-origin 2=?/Zed/1 3=2/nixd/1 4=3/eval/1 5=2/nixd/2 6=5/eval/2
-app=Zed.app sum=999/0/0/0 2=10/0/0/0 3=20/0/0/0 4=30/0/0/0 4=30/0/0/0 5=40/0/0/0 6=?/?/?/?
+origin 1=?/.herdr-wrapped/1 2=?/zed/1 3=2/nixd/1 4=3/eval/1 5=2/nixd/2 6=5/eval/2
+app=Zed.app sum=999/0/0/0 1=5/0/0/0 2=10/0/0/0 3=20/0/0/0 4=30/0/0/0 4=30/0/0/0 5=40/0/0/0 6=?/?/?/?
 2027-01-01 12:00:03 JST burst
 origin 4=?/eval/1
 app=eval sum=33/0/0/0 4=33/0/0/0
 """
 totals = subprocess.check_output(
-    ["awk", "-v", "roots=Zed,nixd", "-f", "nix/home/files/wake-check/footprint.awk"],
+    ["awk", "-v", "roots=.herdr-wrapped,zed,nixd", "-f", "nix/home/files/wake-check/footprint.awk"],
     input=example, text=True,
 )
 assert sorted(line.split("start ")[1] for line in totals.splitlines()) == [
-    "Zed[2] 10 B", "nixd[3] 50 B", "nixd[5] 40+ B"
+    ".herdr-wrapped[1] 5 B", "nixd[3] 50 B", "nixd[5] 40+ B", "zed[2] 10 B"
 ]
 
 
@@ -72,11 +72,17 @@ with tempfile.TemporaryDirectory(prefix="private-cwd-marker") as tmp:
     removed = root / "removed"
     other.mkdir()
     removed.mkdir()
+    missing = root / "missing"
+    missing.mkdir()
     children = []
     try:
         for folder in (root, root, other, removed):
             children.append(subprocess.Popen(["/bin/cat"], cwd=folder, stdin=subprocess.PIPE))
         removed.rmdir()
+        removed.mkdir()
+        for folder in (removed, missing):
+            children.append(subprocess.Popen(["/bin/cat"], cwd=folder, stdin=subprocess.PIPE))
+        missing.rmdir()
         measure("base-events", "base")
         check(measure("events", "nix/home/files/wake-check"), children)
     finally:
