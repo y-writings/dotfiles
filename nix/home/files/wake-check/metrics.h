@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 typedef struct {
     double time;
@@ -50,4 +51,15 @@ static bool ioDelta(IO previous, IO current, uint64_t *read, uint64_t *written) 
     *read = current.read - previous.read;
     *written = current.written - previous.written;
     return true;
+}
+
+// PID 1 can be an adoption after the original parent exited.
+static bool verifiedParent(uint32_t ppid, uint64_t parent, uint64_t child) {
+    return ppid > 1 && parent && parent < child;
+}
+
+static const char *shortName(const char *comm, size_t capacity) {
+    const char *safe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-";
+    if (!*comm || !memchr(comm, 0, capacity) || comm[strspn(comm, safe)]) return "?";
+    return comm;
 }

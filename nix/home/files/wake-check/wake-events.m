@@ -2,6 +2,7 @@
 #include <libproc.h>
 #include <mach/mach.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <time.h>
 #include <unistd.h>
@@ -74,6 +75,71 @@ static uint64_t readUsage(pid_t pid, struct rusage_info_v2 *usage) {
     return usage->ri_proc_start_abstime;
 }
 
+// Only the vnode identity participates in the sample-local numbering.
+// vn_getpath may fail even when XNU returns valid vnode statistics.
+static NSDictionary *directoryLabels(NSDictionary *sample) {
+    static dispatch_group_t pending;
+    if (!pending) pending = dispatch_group_create();
+    if (dispatch_group_wait(pending, DISPATCH_TIME_NOW)) return nil;
+
+    // A stalled filesystem must not queue scans or stall wake notifications.
+    const uint64_t budget = 100 * NSEC_PER_MSEC;
+    uint64_t stop = clock_gettime_nsec_np(CLOCK_MONOTONIC) + budget;
+    dispatch_time_t deadline = dispatch_time(DISPATCH_TIME_NOW, budget);
+    __block NSDictionary *result;
+    dispatch_group_async(pending, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            NSMutableDictionary *ids = [NSMutableDictionary dictionary];
+            NSMutableDictionary *labels = [NSMutableDictionary dictionary];
+            for (NSNumber *pid in sample) {
+                if (clock_gettime_nsec_np(CLOCK_MONOTONIC) >= stop) break;
+                struct proc_vnodepathinfo info;
+                if (proc_pidinfo(pid.intValue, PROC_PIDVNODEPATHINFO, 0, &info, sizeof(info)) != sizeof(info))
+                    continue;
+                struct vinfo_stat s = info.pvi_cdir.vip_vi.vi_stat;
+                if (!s.vst_ino || !S_ISDIR(s.vst_mode)) continue;
+                NSArray *key = @[@(s.vst_dev), @(s.vst_ino), @(s.vst_gen)];
+                if (!ids[key]) ids[key] = @(ids.count + 1);
+                labels[pid] = [NSString stringWithFormat:@"%@%@", ids[key], s.vst_nlink ? @"" : @"!"];
+            }
+            result = labels;
+        }
+    });
+    if (dispatch_group_wait(pending, deadline)) return nil;
+    return result;
+}
+
+static uint64_t liveStart(NSNumber *pid, NSDictionary *sample) {
+    IO saved = {0};
+    [sample[pid] getValue:&saved size:sizeof(saved)];
+    if (!saved.start) return 0;
+    struct rusage_info_v2 usage = {0};
+    uint64_t start = readUsage(pid.intValue, &usage);
+    return sameLiveProcess(saved.start, start, usage.ri_proc_exit_abstime) ? start : 0;
+}
+
+static void printOrigins(NSDictionary *sample) {
+    NSDictionary *directories = directoryLabels(sample);
+    printf("origin");
+    for (NSNumber *pid in sample) {
+        struct proc_bsdinfo info;
+        bool known = proc_pidinfo(pid.intValue, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) == sizeof(info)
+                     && info.pbi_uid == getuid() && !(info.pbi_flags & PROC_FLAG_INEXIT);
+        uint64_t child = liveStart(pid, sample);
+        NSString *parent = nil;
+        const char *name = "?";
+        if (known && child) {
+            name = shortName(info.pbi_comm, sizeof(info.pbi_comm));
+            NSNumber *ppid = @(info.pbi_ppid);
+            if (verifiedParent(info.pbi_ppid, liveStart(ppid, sample), child))
+                parent = ppid.stringValue;
+        }
+        NSString *cwd = child ? directories[pid] : nil;
+        printf(" %d=%s/%s/%s", pid.intValue, (parent ?: @"?").UTF8String, name, (cwd ?: @"?").UTF8String);
+    }
+    putchar('\n');
+}
+
 static void processes(void) {
     static NSDictionary<NSNumber *, NSValue *> *previous;
     NSMutableDictionary *current = [NSMutableDictionary dictionary];
@@ -109,6 +175,7 @@ static void processes(void) {
         Group *group = groups[name] ?: (groups[name] = [Group new]);
         addProcess(group, pid, @[footprint, (id)compressedBytes ?: NSNull.null, reads, writes]);
     }
+    printOrigins(current);
     previous = current;
     puts("bytes footprint/compressed/read/write");
     NSMutableCharacterSet *allowed = NSCharacterSet.alphanumericCharacterSet.mutableCopy;

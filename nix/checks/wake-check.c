@@ -44,6 +44,16 @@ int main(void) {
     assert(!sameLiveProcess(1, 0, 0)); // disappeared during collection
     assert(!sameLiveProcess(1, 1, 2)); // zombie
     assert(!sameLiveProcess(1, 2, 0)); // PID reused during collection
+    assert(verifiedParent(5, 20, 30));
+    assert(!verifiedParent(1, 10, 30)); // adopted
+    assert(!verifiedParent(5, 0, 30)); // absent, exited, denied or reused
+    assert(!verifiedParent(5, 40, 30)); // newer than child
+    assert(!verifiedParent(5, 20, 20)); // ambiguous
+    assert(!verifiedParent(5, 20, 0));
+    assert(!strcmp(shortName("nixd-eval", 10), "nixd-eval"));
+    assert(!strcmp(shortName("abc", 3), "?"));
+    assert(!strcmp(shortName("a/b", 4), "?"));
+    assert(!strcmp(shortName("x\ny", 4), "?"));
     IO old = {1, 500, 10};
     uint64_t r, w;
     assert(ioDelta(old, (IO){1, 500, 22}, &r, &w) && r == 0 && w == 12);

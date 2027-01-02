@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Test the sampling schedule and log rotation
         run: |
           dir=nix/home/files/wake-check
@@ -28,19 +29,14 @@ jobs:
       - name: Exercise the unprivileged agent with a private log directory
         run: |
           dir=nix/home/files/wake-check
-          export HOME
-          HOME=$(mktemp -d)
+          mkdir base
+          for file in wake-check.zsh wake-events.m metrics.h; do
+            git show "HEAD^1:$dir/$file" > "base/$file"
+          done
+          cc -Wall -Werror -fobjc-arc -fblocks -framework Foundation -framework AppKit base/wake-events.m -o base-events
           cat > finite-stream <<'SCRIPT'
           #!/bin/sh
-          ./events private-argv-marker | perl -ne 'BEGIN { $| = 1 } print; last if /^$/ && ++$frames == 6'
+          "./$SAMPLER" private-argv-marker | perl -ne 'BEGIN { $| = 1 } print; last if /^$/ && ++$frames == 6'
           SCRIPT
           chmod +x finite-stream
-          # EOF intentionally makes the launchd entry point exit with status 1.
-          /usr/bin/time -p /bin/zsh -f "$dir/wake-check.zsh" ./finite-stream 2>timing || test "$?" = 1
-          cat "$HOME"/Library/Logs/wake-check/*.log > samples
-          test "$(grep -c '^pressure=' samples)" = 6
-          grep -Eq '^swap interval=[23]\.' samples
-          grep -Eq ' [0-9]+=[0-9]+/[0-9]+/[0-9]+/[0-9]+' samples
-          if grep -qE 'private-argv-marker|/Users/|/Applications/' samples; then exit 1; fi
-          added=$(grep -E '^(app=|bytes |pressure=)' samples | wc -c)
-          echo "::notice::6 frames, $(wc -c < samples) bytes, new rows=$added bytes, $(awk '/^(real|user|sys) / {printf "%s=%s ",$1,$2}' timing)"
+          python3 nix/checks/wake-check.py
