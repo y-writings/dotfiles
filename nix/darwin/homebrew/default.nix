@@ -44,7 +44,6 @@ in
 
     brews = [
       "agent-browser"
-      "entire-cli"
       "hunk"
       "k1low/tap/mo"
       "poppler"
