@@ -39,5 +39,4 @@ jobs:
           "./$SAMPLER" private-argv-marker | perl -ne 'BEGIN { $| = 1 } print; last if /^$/ && ++$frames == 6'
           SCRIPT
           chmod +x finite-stream
-          cc -Wall -Werror nix/checks/wake-check-probe.c -o probe
           python3 nix/checks/wake-check.py

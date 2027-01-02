@@ -44,8 +44,9 @@ def check(samples, children):
             ids.append(cwd)
         assert ids[0].isdigit() and ids[0] == ids[1]
         assert ids[2].isdigit() and ids[0] != ids[2]
-        assert ids[3].isdigit() and ids[4].isdigit() and ids[3] != ids[4]
-        assert ids[5].isdigit() and ids[5] not in ids[:5]
+        assert re.fullmatch(r"\d+\*", ids[3]) and ids[4].isdigit()
+        assert re.fullmatch(r"\d+!", ids[5])
+        assert len({value.rstrip("!*") for value in ids}) == 5
 
 
 # Nested roots, duplicate rows and PID reuse in the next sample.
@@ -77,16 +78,8 @@ with tempfile.TemporaryDirectory(prefix="private-cwd-marker") as tmp:
     try:
         for folder in (root, root, other, removed):
             children.append(subprocess.Popen(["/bin/cat"], cwd=folder, stdin=subprocess.PIPE))
-        def probe():
-            return subprocess.check_output(
-                ["./probe", str(children[3].pid)], input=str(removed.resolve()), text=True,
-            ).strip()
-
-        before = probe()
         removed.rmdir()
-        absent = probe()
         removed.mkdir()
-        print(f"::notice::Original path lookup before={before}, removed={absent}, recreated={probe()}")
         for folder in (removed, missing):
             children.append(subprocess.Popen(["/bin/cat"], cwd=folder, stdin=subprocess.PIPE))
         missing.rmdir()

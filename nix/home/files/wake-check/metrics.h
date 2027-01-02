@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -62,4 +63,9 @@ static const char *shortName(const char *comm, size_t capacity) {
     const char *safe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-";
     if (!*comm || !memchr(comm, 0, capacity) || comm[strspn(comm, safe)]) return "?";
     return comm;
+}
+
+static char pathState(uint32_t dev, uint64_t ino, int error, uint32_t foundDev, uint64_t foundIno) {
+    if (error) return error == ENOENT ? '!' : '?';
+    return dev == foundDev && ino == foundIno ? 0 : '*';
 }
