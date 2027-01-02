@@ -1,4 +1,5 @@
 .gh
+/.entire/
 .opencode/plugins/entire.ts
 .worktrees/
 /nix/home/files/codex/rules/default.rules
