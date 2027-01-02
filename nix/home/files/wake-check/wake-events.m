@@ -100,7 +100,7 @@ static NSDictionary *directoryLabels(NSDictionary *sample) {
                 if (!s.vst_ino || !S_ISDIR(s.vst_mode)) continue;
                 NSArray *key = @[@(s.vst_dev), @(s.vst_ino), @(s.vst_gen)];
                 if (!ids[key]) ids[key] = @(ids.count + 1);
-                labels[pid] = [NSString stringWithFormat:@"%@%@", ids[key], s.vst_nlink ? @"" : @"!"];
+                labels[pid] = [ids[key] stringValue];
             }
             result = labels;
         }
