@@ -461,8 +461,10 @@ in
         "/bin/zsh"
         "-f"
       ];
-    pkgs.runCommand "wake-check-test" { nativeBuildInputs = [ pkgs.zsh ]; } ''
+    pkgs.runCommandCC "wake-check-test" { nativeBuildInputs = [ pkgs.zsh ]; } ''
       test -x ${builtins.elemAt args 3}
+      $CC -I${../home/files/wake-check} ${./wake-check.c} -o test-metrics
+      ./test-metrics
       zsh -f ${./wake-check.zsh} ${builtins.elemAt args 2}
       touch "$out"
     '';

@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 let
   wakeEvents = pkgs.runCommandCC "wake-events" { } ''
-    $CC -fobjc-arc -fblocks -framework Foundation -framework AppKit ${./wake-events.m} -o "$out"
+    $CC -fobjc-arc -fblocks -framework Foundation -framework AppKit -I${./.} ${./wake-events.m} -o "$out"
   '';
 in
 {
