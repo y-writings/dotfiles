@@ -38,3 +38,15 @@ grep -q 'swap interval=3.000s in=1.00MiB out=0.00MiB' "$log"
 grep -q 'en1 link=active IPv4=yes' "$log"
 ! grep -q '192.0.2.1' "$log" || exit 1
 [[ $(grep -c corespotlightd "$log") == 2 ]]
+
+# Exercise a multi-read sample and discard the incomplete one at EOF.
+large=${(l:40000::x:):-}
+monitor <<FRAMES || [[ $? == 1 ]]
+1767225606 burst
+app=$large
+
+1767225609 burst
+incomplete
+FRAMES
+[[ $(grep "^app=x" "$log") == "app=$large" ]]
+! grep -q incomplete "$log" || exit 1

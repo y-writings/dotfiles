@@ -35,6 +35,10 @@ static const char *sampleReason(Schedule *s, Swap now, const char *event) {
     return event ? event : now.time < s->until ? "burst" : "periodic";
 }
 
+static bool sameLiveProcess(uint64_t first, uint64_t last, uint64_t exitTime) {
+    return first && first == last && !exitTime;
+}
+
 typedef struct {
     uint64_t start, read, written;
 } IO;

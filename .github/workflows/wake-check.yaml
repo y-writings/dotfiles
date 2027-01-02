@@ -42,4 +42,5 @@ jobs:
           grep -Eq '^swap interval=[23]\.' samples
           grep -Eq ' [0-9]+=[0-9]+/[0-9]+/[0-9]+/[0-9]+' samples
           if grep -qE 'private-argv-marker|/Users/|/Applications/' samples; then exit 1; fi
-          echo "::notice::6 frames, $(wc -c < samples) bytes, $(awk '/^(real|user|sys) / {printf "%s=%s ",$1,$2}' timing)"
+          added=$(grep -E '^(app=|bytes |pressure=)' samples | wc -c)
+          echo "::notice::6 frames, $(wc -c < samples) bytes, new rows=$added bytes, $(awk '/^(real|user|sys) / {printf "%s=%s ",$1,$2}' timing)"

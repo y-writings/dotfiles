@@ -39,6 +39,11 @@ int main(void) {
     assert(!comparable((Swap){0}, now));
     assert(!comparable(now, (Swap){.valid = true, .time = now.time + 3}));
 
+    assert(sameLiveProcess(1, 1, 0));
+    assert(!sameLiveProcess(0, 0, 0)); // permission denied
+    assert(!sameLiveProcess(1, 0, 0)); // disappeared during collection
+    assert(!sameLiveProcess(1, 1, 2)); // zombie
+    assert(!sameLiveProcess(1, 2, 0)); // PID reused during collection
     IO old = {1, 500, 10};
     uint64_t r, w;
     assert(ioDelta(old, (IO){1, 500, 22}, &r, &w) && r == 0 && w == 12);

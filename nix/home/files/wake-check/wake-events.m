@@ -68,6 +68,12 @@ static void addProcess(Group *g, pid_t pid, NSArray *values) {
     }
 }
 
+// A denied or vanished process cannot establish an identity.
+static uint64_t readUsage(pid_t pid, struct rusage_info_v2 *usage) {
+    if (proc_pid_rusage(pid, RUSAGE_INFO_V2, (rusage_info_t *)usage)) return 0;
+    return usage->ri_proc_start_abstime;
+}
+
 static void processes(void) {
     static NSDictionary<NSNumber *, NSValue *> *previous;
     NSMutableDictionary *current = [NSMutableDictionary dictionary];
@@ -79,17 +85,16 @@ static void processes(void) {
     if (bytes <= 0) puts("processes unavailable");
     for (int i = 0; i < bytes / (int)sizeof(pid_t); i++) {
         pid_t pid = pids[i];
-        struct rusage_info_v2 first, last;
-        bool ok = !proc_pid_rusage(pid, RUSAGE_INFO_V2, (rusage_info_t *)&first);
+        struct rusage_info_v2 usage = {0};
+        uint64_t first = readUsage(pid, &usage);
         NSString *name = groupName(pid) ?: [NSString stringWithFormat:@"unknown-%d", pid];
         NSNumber *compressedBytes = compressed(pid);
         // Recheck identity across the separate name and Mach calls.
-        ok = ok && !proc_pid_rusage(pid, RUSAGE_INFO_V2, (rusage_info_t *)&last) &&
-             first.ri_proc_start_abstime == last.ri_proc_start_abstime && !last.ri_proc_exit_abstime;
+        uint64_t last = readUsage(pid, &usage);
         id footprint = NSNull.null, reads = NSNull.null, writes = NSNull.null;
-        if (ok) {
-            footprint = @(last.ri_phys_footprint);
-            IO now = {last.ri_proc_start_abstime, last.ri_diskio_bytesread, last.ri_diskio_byteswritten};
+        if (sameLiveProcess(first, last, usage.ri_proc_exit_abstime)) {
+            footprint = @(usage.ri_phys_footprint);
+            IO now = {last, usage.ri_diskio_bytesread, usage.ri_diskio_byteswritten};
             IO old = {0};
             [previous[@(pid)] getValue:&old size:sizeof(old)];
             current[@(pid)] = [NSValue valueWithBytes:&now objCType:@encode(IO)];

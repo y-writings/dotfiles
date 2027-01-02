@@ -5,6 +5,7 @@ export LC_ALL=C
 umask 077
 zmodload zsh/datetime || exit 1
 zmodload zsh/stat || exit 1
+zmodload zsh/system || exit 1
 
 typeset -r logDir="$HOME/Library/Logs/wake-check"
 
@@ -41,12 +42,7 @@ sample() {
   [[ ! -L $file && ( ! -e $file || -f $file ) ]] || return 1
   {
     strftime "%Y-%m-%d %H:%M:%S %Z $reason" "$now"
-    local line
-    while true; do
-      IFS= read -r line || return 1
-      [[ -n $line ]] || break
-      print -r -- "$line"
-    done
+    print -r -- "$3"
     sysctl -n vm.swapusage 2>/dev/null || print 'swap usage unavailable'
     # Wi-Fi isn't always en0. Record link and IPv4 availability, never addresses.
     ifconfig -a 2>/dev/null | awk '
@@ -61,16 +57,25 @@ sample() {
   } >> "$file" 2>/dev/null
 }
 
-# EOF restarts the whole job through launchd.
+# Read in blocks. A single app with many helpers can span several pipe reads.
 monitor() {
-  local now reason
+  local chunk buffer='' frame now reason
+  local -a frames lines
   local -i cleanup=0
-  while read -r now reason; do
-    if (( now >= cleanup )); then
-      prune_logs "$now"
-      cleanup=$(( now+300 ))
-    fi
-    sample "$now" "$reason" || return 1
+  while sysread -s 32768 chunk; do
+    buffer+=$chunk
+    frames=("${(@ps:\n\n:)buffer}")
+    buffer=$frames[-1]
+    for frame in "${(@)frames[1,-2]}"; do
+      lines=("${(@f)frame}")
+      now=${lines[1]%% *}
+      reason=${lines[1]#* }
+      if (( now >= cleanup )); then
+        prune_logs "$now"
+        cleanup=$(( now+300 ))
+      fi
+      sample "$now" "$reason" "${(F)lines[2,-1]}" || return 1
+    done
   done
   return 1
 }
