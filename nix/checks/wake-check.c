@@ -1,0 +1,48 @@
+#include <assert.h>
+#include <string.h>
+#include "metrics.h"
+
+int main(void) {
+    Schedule s = {0};
+    Swap now = {.valid = true};
+    assert(!strcmp(sampleReason(&s, now, "start"), "start"));
+    for (int i = 1; i < 100; i++) {
+        now.time = i * 3;
+        assert(!strcmp(sampleReason(&s, now, NULL), "burst"));
+    }
+    now.time = 300;
+    assert(!strcmp(sampleReason(&s, now, NULL), "periodic"));
+    now.time += 3;
+    now.in += 12 * 1048576;
+    assert(!sampleReason(&s, now, NULL));
+    now.time += 3;
+    now.in += 24 * 1048576;
+    now.out += 24 * 1048576;
+    assert(!strcmp(sampleReason(&s, now, NULL), "swap"));
+    now.time += 3;
+    now.out += 48 * 1048576;
+    assert(!strcmp(sampleReason(&s, now, NULL), "burst"));
+    now.time += 57;
+    assert(!strcmp(sampleReason(&s, now, NULL), "burst"));
+    now.time += 3;
+    assert(!strcmp(sampleReason(&s, now, NULL), "periodic"));
+    now.time += 297;
+    assert(!sampleReason(&s, now, NULL));
+    now.time += 3;
+    assert(!strcmp(sampleReason(&s, now, NULL), "periodic"));
+    now.time += 1;
+    assert(!strcmp(sampleReason(&s, now, "wake"), "wake"));
+    now.time += 3;
+    now.in += 99 * 1048576;
+    assert(!strcmp(sampleReason(&s, now, NULL), "burst"));
+    assert(s.until == now.time + 297);
+    assert(!comparable((Swap){0}, now));
+    assert(!comparable(now, (Swap){.valid = true, .time = now.time + 3}));
+
+    IO old = {1, 500, 10};
+    uint64_t r, w;
+    assert(ioDelta(old, (IO){1, 500, 22}, &r, &w) && r == 0 && w == 12);
+    assert(!ioDelta(old, (IO){2, 700, 30}, &r, &w)); // PID reused
+    assert(!ioDelta(old, (IO){1, 499, 10}, &r, &w));
+    assert(!ioDelta((IO){0}, old, &r, &w)); // absent or denied last time
+}

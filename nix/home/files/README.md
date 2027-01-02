@@ -85,17 +85,52 @@ neo と studio では、Nix 適用後に `launchctl print "gui/$(id -u)/org.nix-
 この構成を適用した各 Mac で、Home Manager が GUI ログイン時に
 `org.nix-community.home.wake-check` を起動します。ログイン前の起動処理は記録しません。
 
-- 起動直後と macOS のスリープ復帰通知を受けた直後は、5 分間、約 3 秒ごとに記録します。
-- 通常は 5 分ごとに記録します。復帰通知を受けると待機を打ち切り、再び集中記録します。
+- 起動時の `start` と復帰時の `wake` から 5 分間は約 3 秒おきに詳細を記録します。
+  通常の詳細記録（`periodic`）は 5 分おきです。
+- 常駐プログラムが約 3 秒おきにシステムのスワップ累計を読みます。
+  前回の読み取りからの入出力合計が平均 16 MiB/s 以上になると、その場で
+  `swap` を記録します。集中記録（`burst`）は最後の超過から 60 秒間、
+  起動・復帰後の残り時間が長ければその間続きます。終了時に通常記録に戻ります。
 - 保存先は各ユーザーの `~/Library/Logs/wake-check/wake-check-YYYY-MM-DD.log` です。
   最終更新から 7 日以上経過した日別ログを削除します。外部には送信しません。
-- CPU 使用率と RSS の上位プロセス、Spotlight・Siri などの関連プロセス、圧縮メモリ、
-  スワップ使用量・増減、各 en インターフェースのリンク状態と IPv4 の有無を記録します。
-  引数、SSID、IP アドレスは記録しません。リンク状態と外部への疎通は別です。
+- CPU 使用率と RSS の上位プロセス、Spotlight・Siri などの関連プロセス、
+  各 en インターフェースのリンク状態と IPv4 の有無も記録します。
+  引数、実行ファイルのパス、SSID、IP アドレスは記録しません。
 
-`start` はエージェントの起動、`wake` は復帰通知、`burst` は集中記録、`periodic` は通常記録です。
-スワップの in/out は前回の記録からの累計です。復帰時はスリープ前の時間も含むため
-`interval` と合わせて確認します。
+### ログの読み方
+
+次は説明用の抜粋です。各ブロックのメモリ値は採取時点、スワップとプロセス I/O は
+ひとつ前の詳細記録からの差分です。復帰時はスリープ時間も含みます。
+検知直後の差分には直前の通常時間帯も含まれるので、次の 3 秒間と区別します。
+
+```text
+2027-01-01 12:00:00 JST periodic
+pressure=normal
+swap interval=300.000s in=6.00MiB out=0.00MiB
+bytes footprint/compressed/read/write
+app=Editor.app sum=90000000/0/8192/0 51=80000000/0/8192/0 52=10000000/0/0/0
+
+2027-01-01 12:00:03 JST swap
+pressure=warn
+swap interval=3.000s in=32.00MiB out=25.00MiB
+bytes footprint/compressed/read/write
+app=Editor.app sum=99000000/4096/0/8192 51=89000000/4096/0/8192 52=10000000/0/0/0
+```
+
+- `pressure` はカーネルのメモリプレッシャー（normal、warn、critical）です。
+  `swap` は `vm_stat` と同じページ累計の差にページサイズを掛けた値、
+  `compressor` は圧縮データが占めるページの合計です。1 MiB は 1,048,576 バイトです。
+- ログインユーザーの PID ごとに Physical Footprint、タスクの圧縮メモリ、
+  読み取り、書き込みの順にバイト数を並べます。圧縮メモリは圧縮対象の論理量で、
+  Footprint と重なるため足しません。読み書きは `proc_pid_rusage` の
+  `ri_diskio_bytesread` と `ri_diskio_byteswritten` の差です。
+  SSD の物理 I/O やアプリ別のスワップ量、カクつきの原因は特定できません。
+- `sum` は外側の .app 名でまとめた合計で、内側の Helper も含みます。
+  それ以外はプロセス名を使います。空白などはパーセント符号化します。
+  同名の別アプリはまとまり、バンドル外の子プロセスは別集計になることがあります。
+- `?` は取得不能、`+` は一部だけの合計です。権限不足や初回、
+  PID の再利用、カウンター減少時は該当する差分を出しません。
+  終了済みのプロセスは追跡できません。各 PID の採取時刻にはわずかなずれがあります。
 
 ```sh
 launchctl print "gui/$(id -u)/org.nix-community.home.wake-check"
